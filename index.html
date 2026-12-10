@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>XO GAMING SYSTEM</title>
+<title>XO GAMING SYSTEM V5</title>
 <style>
   :root {
     --bg: #08080c;
@@ -416,6 +416,12 @@
     border-radius: 10px;
     margin-bottom: 8px;
   }
+
+  [hidden] { display: none !important; }
+  .xo-panel { max-width: 430px; margin: 24px auto; width: calc(100% - 32px); }
+  .xo-panel input { display: block; width: 100%; }
+  .xo-account-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; padding: 10px 16px; }
+  #login-error, #account-error { color: var(--red); }
 </style>
 </head>
 <body>
@@ -431,10 +437,36 @@
   <div id="shiftLabel"><span class="dot"></span><span>لا توجد وردية</span></div>
 </header>
 
-<nav id="nav"></nav>
-<main id="main"></main>
+
+<form id="login" class="card xo-panel">
+  <h2>تسجيل الدخول</h2>
+  <label for="username">اسم المستخدم</label>
+  <input id="username" autocomplete="username" required maxlength="32" dir="ltr">
+  <label for="password">كلمة المرور</label>
+  <input id="password" type="password" autocomplete="current-password" required dir="ltr">
+  <button id="login-button" style="margin-top:12px">دخول</button>
+  <p id="login-error" role="status"></p>
+</form>
+<section id="account-bar" class="xo-account-bar" hidden>
+  <span id="account-name"></span>
+  <small id="sync-status" role="status"></small>
+  <button id="retry-save" class="sec" hidden>إعادة الحفظ</button>
+  <button id="legacy-backup" class="sec" hidden>تنزيل البيانات القديمة</button>
+  <button id="conflict-backup" class="sec" hidden>تنزيل التعديل المتعارض</button>
+  <button id="sign-out" class="sec">تسجيل الخروج</button>
+</section>
+<section id="initial-options" class="card xo-panel" hidden>
+  <h2>تهيئة بيانات الصالة</h2>
+  <p id="initial-message"></p>
+  <button id="start-cloud" style="margin-top:12px"></button>
+</section>
+<div id="workspace" hidden>
+  <nav id="nav"></nav>
+  <main id="main"></main>
+</div>
 <dialog id="dlg"></dialog>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
 <script>
 const $=id=>document.getElementById(id),
 money=n=>Math.round(n||0).toLocaleString('en-US')+' ل.س',
@@ -442,9 +474,7 @@ esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','
 uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7),
 date=t=>new Date(t).toLocaleString('ar-SY');
 
-let db;
-try{db=JSON.parse(localStorage.getItem('xo-v1'))}catch{}
-db ||= {
+let db = {
   tables:[
     ...Array.from({length:6},(_,i)=>({id:uid(),type:'PS5',n:i+1,status:'فارغة'})),
     ...Array.from({length:4},(_,i)=>({id:uid(),type:'PS4',n:i+1,status:'فارغة'}))
@@ -459,8 +489,8 @@ db ||= {
 };
 
 let page='الطاولات';
-const save=()=>localStorage.setItem('xo-v1',JSON.stringify(db));
-function go(p){page=p;render()}
+const arg = value => esc(JSON.stringify(String(value)));
+function go(p){if(!member || (p==='الحسابات' && member.role!=='supervisor'))return;page=p;render();if(p==='الحسابات')void listAccounts()}
 function modal(html){
   $('dlg').innerHTML=html+'<div class="line" style="margin-top:16px;justify-content:flex-end"><button class="sec" onclick="dlg.close()">إغلاق</button></div>';
   $('dlg').showModal();
@@ -471,11 +501,10 @@ function requireShift(){
 }
 function record(kind,total,details,extra={}){
   db.sales.push({id:uid(),time:Date.now(),kind,total,details,shift:db.shift?.type||'',employee:db.shift?.name||'',...extra});
-  save();
 }
 
 function render(){
-  $('nav').innerHTML=['الطاولات','السناكات','المباريات','الورديات','التقارير','الإعدادات']
+  $('nav').innerHTML=['الطاولات','السناكات','المباريات','الورديات','التقارير','الإعدادات',...(member?.role==='supervisor'?['الحسابات']:[])]
     .map(p=>`<button class="${page===p?'active':''}" onclick="go('${p}')">${p}</button>`).join('');
 
   const sl=$('shiftLabel');
@@ -502,21 +531,21 @@ function render(){
       const cardCls=`card ${t.type.toLowerCase()} ${s?(isExp?'is-expired':'is-busy'):''}`;
       const stCls=s?(isExp?'expired':'busy'):'free';
       const stTxt=s?(isExp?'انتهى الوقت':'قيد اللعب'):esc(t.status);
-      const meta=s?`${s.players} لاعبين • ${s.end?'محدد بوقت':'وقت مفتوح'}`:'جاهزة للاستخدام';
-      return `<div class="${cardCls}" id="card${t.id}">
+      const meta=s?`${esc(s.players)} لاعبين • ${s.end?'محدد بوقت':'وقت مفتوح'}`:'جاهزة للاستخدام';
+      return `<div class="${esc(cardCls)}" id="card${esc(t.id)}">
         <div class="card-top">
-          <span class="console-tag">${t.type}</span>
-          <span class="status-pill ${stCls}" id="st${t.id}">${stTxt}</span>
+          <span class="console-tag">${esc(t.type)}</span>
+          <span class="status-pill ${stCls}" id="st${esc(t.id)}">${stTxt}</span>
         </div>
         <div class="table-title">طاولة ${esc(t.n)}</div>
         <div class="session-meta">${meta}</div>
-        <div class="timer" id="tm${t.id}">00:00:00</div>
+        <div class="timer" id="tm${esc(t.id)}">00:00:00</div>
         <div class="btn-row">
-          ${s?`<button class="ok" onclick="finish('${t.id}')">فاتورة</button>
-               <button class="sec" onclick="addSnack('${t.id}')">+ سناك</button>
-               <button class="sec" onclick="extend('${t.id}')">تمديد</button>`
-             :`<button onclick="start('${t.id}')">بدء اللعب</button>
-               <button class="sec" onclick="statusTable('${t.id}')">الحالة</button>`}
+          ${s?`<button class="ok" onclick="finish(${arg(t.id)})">فاتورة</button>
+               <button class="sec" onclick="addSnack(${arg(t.id)})">+ سناك</button>
+               <button class="sec" onclick="extend(${arg(t.id)})">تمديد</button>`
+             :`<button onclick="start(${arg(t.id)})">بدء اللعب</button>
+               <button class="sec" onclick="statusTable(${arg(t.id)})">الحالة</button>`}
         </div>
       </div>`;
     }).join('')+'</div>';
@@ -531,7 +560,7 @@ function render(){
           <button onclick="addTable()">إضافة طاولة</button>
         </div>
         <div class="grid" style="margin-top:12px">
-          ${db.tables.map(t=>`<div class="list-item"><span><b>${t.type}</b> — طاولة ${esc(t.n)}</span><button class="sec" onclick="delTable('${t.id}')">حذف</button></div>`).join('')}
+          ${db.tables.map(t=>`<div class="list-item"><span><b>${esc(t.type)}</b> — طاولة ${esc(t.n)}</span><button class="sec" onclick="delTable(${arg(t.id)})">حذف</button></div>`).join('')}
         </div>
       </div>
       <div class="card">
@@ -541,12 +570,12 @@ function render(){
           <button onclick="addDur()">إضافة مدة</button>
         </div>
         <div class="line">
-          ${db.dur.map(d=>`<span class="pill-stat">${d} دقيقة <button class="sec" style="padding:2px 8px;margin-right:6px" onclick="delDur(${d})">×</button></span>`).join('')}
+          ${db.dur.map(d=>`<span class="pill-stat">${esc(d)} دقيقة <button class="sec" style="padding:2px 8px;margin-right:6px" onclick="delDur(${Number(d)})">×</button></span>`).join('')}
         </div>
         <div class="scroll" style="margin-top:12px">
           <table>
-            <tr><th>الجهاز / اللاعبين</th>${[...db.dur,'open'].map(d=>`<th>${d==='open'?'ساعة مفتوحة':d+' د'}</th>`).join('')}</tr>
-            ${['PS5','PS4'].flatMap(c=>[2,3,4].map(n=>`<tr><td><b>${c}</b> (${n} لاعبين)</td>${[...db.dur,'open'].map(d=>`<td><input style="width:110px" type="number" min="0" value="${db.rates[c+'-'+n+'-'+d]??''}" onchange="rate('${c}-${n}-${d}',this.value)"></td>`).join('')}</tr>`)).join('')}
+            <tr><th>الجهاز / اللاعبين</th>${[...db.dur,'open'].map(d=>`<th>${d==='open'?'ساعة مفتوحة':esc(d)+' د'}</th>`).join('')}</tr>
+            ${['PS5','PS4'].flatMap(c=>[2,3,4].map(n=>`<tr><td><b>${c}</b> (${n} لاعبين)</td>${[...db.dur,'open'].map(d=>`<td><input style="width:110px" type="number" min="0" value="${esc(db.rates[c+'-'+n+'-'+d]??'')}" onchange="rate(${arg(c+'-'+n+'-'+d)},this.value)"></td>`).join('')}</tr>`)).join('')}
           </table>
         </div>
       </div>`;
@@ -566,13 +595,13 @@ function render(){
       <div class="grid">
         ${db.products.map(p=>`<div class="card">
           <div class="card-top">
-            <span class="console-tag">مخزون: ${p.qty}</span>
+            <span class="console-tag">مخزون: ${esc(p.qty)}</span>
             <span style="color:var(--green);font-weight:700">${money(p.price)}</span>
           </div>
           <h3>${esc(p.name)}</h3>
           <div class="btn-row" style="margin-top:12px">
-            <button onclick="sellSnack('${p.id}')">بيع مباشر</button>
-            <button class="sec" onclick="restock('${p.id}')">+ مخزون</button>
+            <button onclick="sellSnack(${arg(p.id)})">بيع مباشر</button>
+            <button class="sec" onclick="restock(${arg(p.id)})">+ مخزون</button>
           </div>
         </div>`).join('')}
       </div>`;
@@ -593,11 +622,11 @@ function render(){
         ${db.events.map(e=>`<div class="card">
           <div class="card-top">
             <span class="console-tag">${money(e.price)}</span>
-            <span class="status-pill free">المباع: ${e.sold} / ${e.cap}</span>
+            <span class="status-pill free">المباع: ${esc(e.sold)} / ${esc(e.cap)}</span>
           </div>
           <h3>${esc(e.name)}</h3>
           <small style="display:block;margin-bottom:12px">${esc(e.time.replace('T',' '))}</small>
-          <button style="width:100%" onclick="ticket('${e.id}')">بيع تذاكر</button>
+          <button style="width:100%" onclick="ticket(${arg(e.id)})">بيع تذاكر</button>
         </div>`).join('')}
       </div>`;
   }
@@ -635,6 +664,10 @@ function render(){
       <div id="report"></div>`;
   }
 
+  if(page==='الحسابات' && member?.role==='supervisor'){
+    if($('account-list'))return;
+    h='<div class="card"><h2>إدارة الحسابات</h2><button onclick="accountForm()">إضافة موظف</button><div id="account-list">جاري تحميل الحسابات…</div></div>';
+  }
   $('main').innerHTML=h;
   if(page==='التقارير')report();
   tick();
@@ -645,7 +678,7 @@ function addTable(){let n=Number($('num').value),type=$('typ').value;if(!Number.
 function delTable(id){let t=db.tables.find(t=>t.id===id);if(t.session)return alert('الطاولة قيد اللعب');if(confirm('حذف الطاولة؟')){db.tables=db.tables.filter(t=>t.id!==id);save();render()}}
 function addDur(){let n=Number($('dur').value);if(n>0&&Number.isInteger(n)&&!db.dur.includes(n)){db.dur.push(n);db.dur.sort((a,b)=>a-b);save();render()}}
 function delDur(n){db.dur=db.dur.filter(x=>x!==n);save();render()}
-function statusTable(id){modal(`<h2>تغيير حالة الطاولة</h2><div class="line">${['فارغة','محجوزة','صيانة','مشغولة'].map(s=>`<button class="sec" onclick="setStatus('${id}','${s}')">${s}</button>`).join('')}</div>`)}
+function statusTable(id){modal(`<h2>تغيير حالة الطاولة</h2><div class="line">${['فارغة','محجوزة','صيانة','مشغولة'].map(s=>`<button class="sec" onclick="setStatus(${arg(id)},'${s}')">${s}</button>`).join('')}</div>`)}
 function setStatus(id,s){db.tables.find(t=>t.id===id).status=s;save();dlg.close();render()}
 
 function start(id){
@@ -654,12 +687,12 @@ function start(id){
     <label>عدد اللاعبين</label>
     <select id="players"><option value="2">ثنائي (2)</option><option value="3">ثلاثي (3)</option><option value="4">رباعي (4)</option></select>
     <label>المدة</label>
-    <select id="duration">${db.dur.map(d=>`<option value="${d}">${d} دقيقة</option>`).join('')}<option value="open">وقت مفتوح</option><option value="custom">مدة مخصصة</option></select>
+    <select id="duration">${db.dur.map(d=>`<option value="${esc(d)}">${esc(d)} دقيقة</option>`).join('')}<option value="open">وقت مفتوح</option><option value="custom">مدة مخصصة</option></select>
     <label>المدة المخصصة بالدقائق (اختياري)</label>
     <input id="custom" type="number" placeholder="مثال: 45">
     <label>مدفوع مسبقاً (ل.س)</label>
     <input id="paid" type="number" value="0">
-    <button style="width:100%;margin-top:10px" class="ok" onclick="begin('${id}')">تشغيل الطاولة</button>`);
+    <button style="width:100%;margin-top:10px" class="ok" onclick="begin(${arg(id)})">تشغيل الطاولة</button>`);
 }
 
 function begin(id){
@@ -680,7 +713,11 @@ function tick(){
       $('st'+t.id).textContent='انتهى الوقت';
       $('st'+t.id).className='status-pill expired';
       $('card'+t.id)?.classList.add('is-expired');
-      if(!s.alerted&&!dlg.open){s.alerted=true;save();finish(t.id)}
+      const expiration = t.id + ':' + s.end;
+      if(!expiredSessions.has(expiration) && !dlg.open && !pending){
+        expiredSessions.add(expiration);
+        finish(t.id);
+      }
     }
   }
 }
@@ -697,12 +734,12 @@ function extend(id){
 
 function finish(id){
   let t=db.tables.find(t=>t.id===id),s=t.session,mins=Math.max(1,Math.ceil((Math.min(Date.now(),s.end||Date.now())-s.start)/60000)),play=s.fixed??s.rate*mins/60,sn=s.snacks.reduce((a,b)=>a+b.total,0),total=play+sn;
-  modal(`<h2>فاتورة ${t.type} — طاولة ${t.n}</h2>
+  modal(`<h2>فاتورة ${esc(t.type)} — طاولة ${esc(t.n)}</h2>
     <div class="list-item"><span>اللعب (${mins} دقيقة)</span><b>${money(play)}</b></div>
-    ${s.snacks.map(x=>`<div class="list-item"><span>${esc(x.name)} × ${x.qty}</span><b>${money(x.total)}</b></div>`).join('')}
+    ${s.snacks.map(x=>`<div class="list-item"><span>${esc(x.name)} × ${esc(x.qty)}</span><b>${money(x.total)}</b></div>`).join('')}
     <div class="list-item" style="border-color:var(--red)"><span>الإجمالي الكلي</span><b style="color:var(--red);font-size:18px">${money(total)}</b></div>
     <p style="margin:10px 0;color:var(--muted)">المدفوع مسبقاً: ${money(s.paid)} | <b style="color:#fff">المتبقي للتحصيل: ${money(total-s.paid)}</b></p>
-    <button style="width:100%" class="ok" onclick="settle('${id}',${play},${mins})">تأكيد التحصيل وإنهاء الجلسة</button>`);
+    <button style="width:100%" class="ok" onclick="settle(${arg(id)},${Number(play)},${Number(mins)})">تأكيد التحصيل وإنهاء الجلسة</button>`);
 }
 
 function settle(id,play,mins){
@@ -715,7 +752,7 @@ function settle(id,play,mins){
 function product(){let name=$('pn').value.trim(),cost=Number($('pc').value),price=Number($('pp').value),qty=Number($('pq').value);if(!name||[cost,price,qty].some(n=>n<0)||!Number.isInteger(qty))return alert('بيانات غير صالحة');db.products.push({id:uid(),name,cost,price,qty});save();render()}
 function restock(id){let p=db.products.find(p=>p.id===id),n=Number(prompt('الكمية المضافة:'));if(Number.isInteger(n)&&n>0){p.qty+=n;save();render()}}
 function sellSnack(id,table){if(!requireShift())return;let p=db.products.find(p=>p.id===id),n=Number(prompt('الكمية:',1));if(!Number.isInteger(n)||n<1||n>p.qty)return alert('كمية غير متاحة');p.qty-=n;let x={name:p.name,qty:n,total:p.price*n,cost:p.cost*n};if(table)db.tables.find(t=>t.id===table).session.snacks.push(x);else record('سناك',x.total,x.name,{qty:n,cost:x.cost});save();if(dlg.open)dlg.close();render()}
-function addSnack(id){modal('<h2>إضافة سناك للفاتورة</h2>'+(db.products.map(p=>`<div class="list-item"><span>${esc(p.name)} (${p.qty}) — <b>${money(p.price)}</b></span><button onclick="sellSnack('${p.id}','${id}')">إضافة</button></div>`).join('')||'<small>لا توجد منتجات مضافة</small>'))}
+function addSnack(id){modal('<h2>إضافة سناك للفاتورة</h2>'+(db.products.map(p=>`<div class="list-item"><span>${esc(p.name)} (${esc(p.qty)}) — <b>${money(p.price)}</b></span><button onclick="sellSnack(${arg(p.id)},${arg(id)})">إضافة</button></div>`).join('')||'<small>لا توجد منتجات مضافة</small>'))}
 function eventAdd(){let name=$('en').value.trim(),time=$('et').value,price=Number($('ep').value),cap=Number($('eq').value);if(!name||!time||price<0||!Number.isInteger(cap)||cap<1)return alert('أكمل البيانات');db.events.push({id:uid(),name,time,price,cap,sold:0});save();render()}
 function ticket(id){if(!requireShift())return;let e=db.events.find(e=>e.id===id),n=Number(prompt('عدد التذاكر:',1));if(!Number.isInteger(n)||n<1||n>e.cap-e.sold)return alert('عدد غير متاح');if(!confirm('تحصيل '+money(n*e.price)+'؟'))return;e.sold+=n;record('تذاكر',n*e.price,e.name,{qty:n});render()}
 function openShift(){let name=$('emp').value.trim();if(!name)return alert('أدخل اسم الموظف');db.shift={name,type:$('sh').value,start:Date.now()};save();render()}
@@ -725,7 +762,7 @@ function filtered(){let f=$('from')?.value,to=$('to')?.value;return db.sales.fil
 function today(){$('from').value=$('to').value=iso(Date.now());report()}
 
 function report(){
-  let a=filtered(),sum=k=>a.filter(s=>!k||s.kind===k).reduce((n,s)=>n+s.total,0),groups={};
+  let a=filtered(),sum=k=>a.filter(s=>!k||s.kind===k).reduce((n,s)=>n+s.total,0),groups=Object.create(null);
   for(let s of a.filter(s=>s.kind==='لعب'))groups[s.details]=(groups[s.details]||0)+s.minutes;
   let month=iso(Date.now()).slice(0,7),prev=new Date();prev.setDate(1);prev.setMonth(prev.getMonth()-1);
   let m=k=>db.sales.filter(s=>iso(s.time).startsWith(k)).reduce((n,s)=>n+s.total,0),last=m(iso(prev).slice(0,7));
@@ -742,7 +779,7 @@ function report(){
     <div class="card scroll">
       <table>
         <tr><th>التاريخ</th><th>النوع</th><th>التفاصيل</th><th>الموظف</th><th>الوردية</th><th>المبلغ</th></tr>
-        ${a.slice().reverse().map(s=>`<tr><td>${date(s.time)}</td><td>${s.kind}</td><td>${esc(s.details)}</td><td>${esc(s.employee)}</td><td>${esc(s.shift)}</td><td><b>${money(s.total)}</b></td></tr>`).join('')}
+        ${a.slice().reverse().map(s=>`<tr><td>${date(s.time)}</td><td>${esc(s.kind)}</td><td>${esc(s.details)}</td><td>${esc(s.employee)}</td><td>${esc(s.shift)}</td><td><b>${money(s.total)}</b></td></tr>`).join('')}
       </table>
     </div>`;
 }
@@ -750,7 +787,278 @@ function report(){
 function download(name,data,type){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 function exportCSV(){let rows=[['التاريخ','النوع','التفاصيل','الموظف','الوردية','المبلغ','الدقائق','اللاعبون','الكمية','التكلفة','بداية اللعب','نهاية اللعب'],...filtered().map(s=>[date(s.time),s.kind,s.details,s.employee,s.shift,s.total,s.minutes,s.players,s.qty,s.cost,s.start?date(s.start):'',s.end?date(s.end):''])];download('XO-report.csv','\ufeff'+rows.map(r=>r.map(v=>'"'+String(v??'').replace(/^[=+@-]/,"'$&").replace(/"/g,'""')+'"').join(',')).join('\r\n'),'text/csv;charset=utf-8')}
 function backup(){download('XO-backup.json',JSON.stringify(db),'application/json')}
-render();
+
+const cloud = window.supabase?.createClient('https://qxskkxgszsgugjzhmcvy.supabase.co', "sb_publishable_4op6N8_ZVWiKCfptptOLsw_WQ7Du8l8", {
+  auth: { storageKey: 'xo-v5-auth', detectSessionInUrl: false }
+});
+const legacyState = (() => {
+  try { return JSON.parse(localStorage.getItem('xo-v1')); } catch { return null; }
+})();
+const expiredSessions = new Set();
+let member, connection, revision = -1, pending, sending = false, channel, refreshSequence = 0;
+const pendingKey = () => 'xo-v5-pending:' + member.user_id;
+
+function feedback(message, error = false) {
+  $('sync-status').textContent = message;
+  $('sync-status').style.color = error ? 'var(--red)' : 'var(--muted)';
+}
+
+function preservePending() {
+  try {
+    if (pending) localStorage.setItem(pendingKey(), JSON.stringify(pending));
+    else localStorage.removeItem(pendingKey());
+  } catch {
+    feedback('تعذّر حفظ نسخة محلية من التعديل. أبقِ الصفحة مفتوحة.', true);
+  }
+}
+
+function acceptState(row) {
+  if (!row || row.revision <= revision) return;
+  if (dlg.open && page !== 'الحسابات') dlg.close();
+  db = row.payload;
+  revision = row.revision;
+  $('workspace').hidden = false;
+  $('initial-options').hidden = true;
+  const from = $('from')?.value;
+  const to = $('to')?.value;
+  render();
+  if (page === 'التقارير') {
+    $('from').value = from ?? '';
+    $('to').value = to ?? '';
+    report();
+  }
+}
+
+async function refreshState() {
+  if (!member || pending) return;
+  const request = ++refreshSequence;
+  const {data, error} = await cloud.from('xo_state').select('payload,revision').eq('id','main').maybeSingle();
+  if (request !== refreshSequence || !member || pending) return;
+  if (error) return feedback('تعذّر الاتصال بالسحابة. سنعيد المحاولة.', true);
+  if (!data) {
+    const profile = await cloud.from('xo_members').select('user_id').eq('user_id',member.user_id).maybeSingle();
+    if (request !== refreshSequence || !member || pending) return;
+    if (profile.error) return feedback('تعذّر التحقق من الحساب. سنعيد المحاولة.', true);
+    if (!profile.data) return signOut();
+    $('initial-options').hidden = member.role !== 'supervisor';
+    $('initial-message').textContent = legacyState
+      ? 'تم العثور على بيانات قديمة في هذا المتصفح. يمكنك نقلها إلى السحابة.'
+      : 'إذا كانت البيانات القديمة على جهاز آخر، افتح الموقع عليه لإكمال نقلها.';
+    $('start-cloud').textContent = legacyState ? 'نقل بيانات هذا المتصفح' : 'بدء قاعدة بيانات فارغة';
+    return feedback(member.role === 'supervisor' ? 'المزامنة بانتظار التهيئة' : 'بانتظار المشرف لتهيئة البيانات');
+  }
+  acceptState(data);
+  feedback(connection === 'SUBSCRIBED' ? 'المزامنة اللحظية متصلة' : 'جاري الاتصال بالمزامنة اللحظية');
+}
+
+function save() {
+  if (!member) return;
+  pending = {expected: revision, payload: JSON.parse(JSON.stringify(db))};
+  preservePending();
+  void sendPending();
+}
+
+async function sendPending() {
+  if (!pending || sending || !member) return;
+  sending = true;
+  $('workspace').inert = true;
+  $('initial-options').inert = true;
+  $('sign-out').disabled = true;
+  $('retry-save').hidden = true;
+  feedback('جاري حفظ التعديل…');
+  const draft = pending;
+  try {
+    const {data, error} = await cloud.rpc('xo_save', {expected: draft.expected, next_payload: draft.payload});
+    if (error) throw error;
+    if (!data) {
+      const current = await cloud.from('xo_state').select('payload,revision').eq('id','main').maybeSingle();
+      if (current.error) throw current.error;
+      if (!current.data) throw new Error('Shared state unavailable');
+      const canonical = value => Array.isArray(value) ? '[' + value.map(canonical).join(',') + ']'
+        : value && typeof value === 'object'
+          ? '{' + Object.keys(value).sort().map(key => JSON.stringify(key) + ':' + canonical(value[key])).join(',') + '}'
+          : JSON.stringify(value);
+      if (canonical(current.data.payload) !== canonical(draft.payload)) {
+        const archive = await cloud.from('xo_imports').insert({payload: draft.payload});
+        if (archive.error) throw archive.error;
+        $('conflict-backup').hidden = false;
+        $('conflict-backup').onclick = () => download('XO-unsynced.json', JSON.stringify(draft.payload), 'application/json');
+        alert('حفظ جهاز آخر تعديلاً أولاً. عُرضت أحدث البيانات، وحُفظت نسخة من تعديلك للمراجعة. أعد العملية إذا لزم.');
+      }
+      acceptState(current.data);
+    } else {
+      const needsRender = $('workspace').hidden;
+      db = draft.payload;
+      revision = draft.expected + 1;
+      $('workspace').hidden = false;
+      $('initial-options').hidden = true;
+      if (needsRender) render();
+    }
+    pending = null;
+    preservePending();
+    void refreshState();
+  } catch {
+    $('retry-save').hidden = false;
+    feedback('تعذّر تأكيد الحفظ. أعد المحاولة قبل إدخال تعديلات أخرى.', true);
+  } finally {
+    sending = false;
+    $('workspace').inert = !!pending;
+    $('initial-options').inert = !!pending;
+    $('sign-out').disabled = false;
+  }
+}
+
+async function connect(session) {
+  const {data,error} = await cloud.from('xo_members').select('user_id,role,display_name')
+    .eq('user_id',session.user.id).maybeSingle();
+  if (error) throw error;
+  if (!data) {
+    await cloud.auth.signOut({scope:'local'});
+    throw new Error('Membership required');
+  }
+  member = data;
+  $('login').hidden = true;
+  $('account-bar').hidden = false;
+  $('account-name').textContent = member.display_name;
+  $('legacy-backup').hidden = !legacyState;
+  $('legacy-backup').onclick = () => download('XO-legacy.json', JSON.stringify(legacyState), 'application/json');
+  try { pending = JSON.parse(localStorage.getItem(pendingKey())); } catch { pending = null; }
+  channel = cloud.channel('xo-state').on('postgres_changes', {
+    event: '*', schema: 'public', table: 'xo_state', filter: 'id=eq.main'
+  }, () => void refreshState()).subscribe(status => {
+    connection = status;
+    void refreshState();
+  });
+  if (pending) await sendPending();
+  else await refreshState();
+}
+
+async function signOut() {
+  member = null;
+  ++refreshSequence;
+  if (channel) void cloud.removeChannel(channel);
+  await cloud.auth.signOut({scope:'local'});
+  location.reload();
+}
+
+async function listAccounts() {
+  const {data,error} = await cloud.rpc('xo_accounts',{action:'list'});
+  const list = $('account-list');
+  if (!list) return;
+  if (error) {
+    list.textContent = 'تعذّر عرض الحسابات.';
+    return;
+  }
+  list.innerHTML = '';
+  for (const account of data) {
+    const row = document.createElement('div');
+    row.className = 'list-item';
+    const name = document.createElement('span');
+    name.textContent = account.username + (account.role === 'supervisor' ? ' • مشرف' : ' • موظف');
+    const actions = document.createElement('div');
+    actions.className = 'btn-row';
+    const edit = document.createElement('button');
+    edit.textContent = 'تعديل';
+    edit.onclick = () => accountForm(account);
+    actions.append(edit);
+    if (account.role !== 'supervisor') {
+      const remove = document.createElement('button');
+      remove.className = 'sec';
+      remove.textContent = 'حذف';
+      remove.onclick = async () => {
+        if (!confirm('حذف حساب ' + account.username + '؟')) return;
+        remove.disabled = true;
+        const {error} = await cloud.rpc('xo_accounts',{action:'delete',target:account.id});
+        if (error) {
+          alert('تعذّر حذف الحساب.');
+          remove.disabled = false;
+        } else void listAccounts();
+      };
+      actions.append(remove);
+    }
+    row.append(name, actions);
+    list.append(row);
+  }
+}
+
+function accountForm(account) {
+  modal(`<h2>${account ? 'تعديل الحساب' : 'إضافة موظف'}</h2>
+    <form id="account-form">
+      <label for="edit-username">اسم المستخدم</label>
+      <input id="edit-username" required maxlength="32" autocomplete="off" dir="ltr">
+      <label for="edit-password">${account ? 'كلمة مرور جديدة (اختياري)' : 'كلمة المرور'}</label>
+      <input id="edit-password" type="password" minlength="12" maxlength="72" ${account?'':'required'} autocomplete="new-password" dir="ltr">
+      <button style="margin-top:12px">حفظ الحساب</button>
+      <p id="account-error" role="status"></p>
+    </form>`);
+  $('edit-username').value = account?.username ?? '';
+  $('account-form').onsubmit = async event => {
+    event.preventDefault();
+    const button = event.currentTarget.querySelector('button');
+    const name = $('edit-username').value.trim();
+    const password = $('edit-password').value || null;
+    if (!/^[a-z0-9][a-z0-9._-]{2,31}$/i.test(name)) {
+      $('account-error').textContent = 'استخدم اسماً من 3 إلى 32 حرفاً إنجليزياً أو رقماً، ويمكن إدخال النقطة أو الشرطة.';
+      return;
+    }
+    button.disabled = true;
+    const {error} = await cloud.rpc('xo_accounts',{
+      action: account ? 'update' : 'create', target: account?.id ?? null,
+      new_name: name, new_password: password
+    });
+    if (error) {
+      $('account-error').textContent = error.code === '23505' ? 'اسم المستخدم مستخدم بالفعل.'
+        : 'تعذّر الحفظ. استخدم اسماً صالحاً وكلمة مرور من 12 رمزاً على الأقل (حتى 72 بايت).';
+      button.disabled = false;
+      return;
+    }
+    dlg.close();
+    if (account?.id === member.user_id && (account.username !== name || password)) await signOut();
+    else void listAccounts();
+  };
+}
+
+$('login').onsubmit = async event => {
+  event.preventDefault();
+  const button = $('login-button');
+  const name = $('username').value.trim();
+  if (!cloud || !/^[a-z0-9][a-z0-9._-]{2,31}$/i.test(name)) {
+    $('login-error').textContent = 'تحقّق من اسم المستخدم والاتصال.';
+    return;
+  }
+  button.disabled = true;
+  $('login-error').textContent = '';
+  try {
+    const {data,error} = await cloud.auth.signInWithPassword({
+      email: name.toLowerCase() + '@users.xo-gaming.invalid', password: $('password').value
+    });
+    if (error) throw error;
+    $('password').value = '';
+    await connect(data.session);
+  } catch {
+    $('login-error').textContent = 'تعذّر تسجيل الدخول. تحقّق من بيانات الحساب والاتصال.';
+  } finally {
+    button.disabled = false;
+  }
+};
+$('sign-out').onclick = () => void signOut();
+$('retry-save').onclick = () => void sendPending();
+$('start-cloud').onclick = () => {
+  if (!legacyState && !confirm('تهيئة السحابة ببيانات جديدة؟')) return;
+  if (legacyState) db = legacyState;
+  save();
+};
+setInterval(() => void refreshState(), 10000);
+window.addEventListener('focus', () => void refreshState());
+window.addEventListener('online', () => { if (pending) void sendPending(); else void refreshState(); });
+window.addEventListener('beforeunload', event => { if (sending) event.preventDefault(); });
+if (cloud) {
+  $('login-button').disabled = true;
+  cloud.auth.getSession().then(({data}) => data.session && connect(data.session)).catch(() => {
+    $('login-error').textContent = 'تعذّر استعادة الجلسة. سجّل الدخول مجدداً.';
+  }).finally(() => { $('login-button').disabled = false; });
+} else $('login-error').textContent = 'تعذّر تحميل الاتصال بالسحابة. أعد تحميل الصفحة.';
+
 </script>
 </body>
 </html>
