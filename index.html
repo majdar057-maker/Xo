@@ -2,52 +2,125 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>XO GAMING SYSTEM V5</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg: #08080c;
-    --surface: #111119;
-    --surface-2: #181824;
-    --border: #262638;
-    --text: #f3f4f8;
-    --muted: #8e92a8;
-    --red: #ff2a55;
-    --red-dark: #b81437;
-    --ps5: #6c5ce7;
-    --ps4: #00cec9;
-    --green: #00e676;
-    --amber: #ffab00;
-    --radius: 14px;
+    --bg: #07070c;
+    --bg-elevated: #0e0e16;
+    --glass: rgba(20, 20, 32, 0.72);
+    --glass-strong: rgba(24, 24, 38, 0.92);
+    --glass-border: rgba(255, 255, 255, 0.09);
+    --gold: #f5b942;
+    --gold-soft: rgba(245, 185, 66, 0.16);
+    --gold-glow: rgba(245, 185, 66, 0.42);
+    --crimson: #ff2e55;
+    --crimson-glow: rgba(255, 46, 85, 0.45);
+    --ps5: #8c7ae6;
+    --ps4: #00d2d3;
+    --emerald: #00e676;
+    --text: #f8f9fc;
+    --muted: #9499b3;
+    --radius-xl: 24px;
+    --radius-lg: 18px;
+    --radius-md: 14px;
   }
 
-  * { box-sizing: border-box; margin: 0; padding: 0; }
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
 
   body {
-    background: var(--bg);
-    background-image:
-      radial-gradient(circle at 15% 0%, rgba(255, 42, 85, 0.08), transparent 35%),
-      radial-gradient(circle at 85% 10%, rgba(108, 92, 231, 0.08), transparent 35%);
+    background-color: var(--bg);
     color: var(--text);
-    font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif;
+    font-family: 'Tajawal', system-ui, -apple-system, sans-serif;
     font-size: 15px;
-    line-height: 1.5;
+    line-height: 1.55;
     min-height: 100vh;
+    padding-bottom: 92px; /* Space for mobile bottom dock */
+    overflow-x: hidden;
   }
 
-  header {
-    background: rgba(17, 17, 25, 0.92);
-    backdrop-filter: blur(10px);
-    border-bottom: 1px solid var(--border);
-    padding: 16px 24px;
+  /* Rich Animated Mesh Background */
+  .mesh-bg {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    background: radial-gradient(circle at 50% 0%, #151226 0%, #07070c 70%);
+  }
+
+  .mesh-orb {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(80px);
+    opacity: 0.35;
+    will-change: transform;
+  }
+
+  .mesh-1 {
+    width: 340px;
+    height: 340px;
+    background: radial-gradient(circle, var(--gold), transparent 70%);
+    top: -90px;
+    right: -80px;
+    animation: driftOne 12s ease-in-out infinite alternate;
+  }
+
+  .mesh-2 {
+    width: 360px;
+    height: 360px;
+    background: radial-gradient(circle, var(--crimson), transparent 70%);
+    bottom: 5%;
+    left: -100px;
+    animation: driftTwo 15s ease-in-out infinite alternate;
+  }
+
+  .mesh-3 {
+    width: 260px;
+    height: 260px;
+    background: radial-gradient(circle, var(--ps5), transparent 70%);
+    top: 42%;
+    right: 25%;
+    opacity: 0.22;
+    animation: driftOne 18s ease-in-out infinite alternate-reverse;
+  }
+
+  @keyframes driftOne {
+    0% { transform: translate3d(0, 0, 0) scale(1); }
+    100% { transform: translate3d(-45px, 55px, 0) scale(1.18); }
+  }
+
+  @keyframes driftTwo {
+    0% { transform: translate3d(0, 0, 0) scale(1.1); }
+    100% { transform: translate3d(55px, -45px, 0) scale(0.92); }
+  }
+
+  /* App Top Bar */
+  .app-header {
+    position: sticky;
+    top: 0;
+    z-index: 60;
+    background: rgba(10, 10, 18, 0.78);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--glass-border);
+    padding: 14px 20px;
+  }
+
+  .header-inner {
+    max-width: 1280px;
+    margin: 0 auto;
     display: flex;
     justify-content: space-between;
     align-items: center;
-    flex-wrap: wrap;
     gap: 12px;
-    position: sticky;
-    top: 0;
-    z-index: 50;
   }
 
   .brand {
@@ -56,265 +129,513 @@
     gap: 12px;
   }
 
-  .brand-badge {
-    width: 42px;
-    height: 42px;
-    border-radius: 12px;
-    background: linear-gradient(135deg, var(--red), #790924);
+  .brand-emblem {
+    width: 46px;
+    height: 46px;
+    border-radius: 15px;
+    background: linear-gradient(135deg, var(--gold), #c88719);
+    color: #0b0a0e;
     display: grid;
     place-items: center;
     font-weight: 900;
-    font-size: 18px;
-    letter-spacing: 1px;
-    color: #fff;
-    box-shadow: 0 0 20px rgba(255, 42, 85, 0.35);
-  }
-
-  h1 {
     font-size: 20px;
-    font-weight: 800;
     letter-spacing: 0.5px;
-    color: #fff;
+    box-shadow: 0 8px 24px var(--gold-glow), inset 0 1px 1px rgba(255,255,255,0.6);
+    position: relative;
+    overflow: hidden;
   }
 
-  h1 span { color: var(--red); }
+  .brand-emblem::after {
+    content: "";
+    position: absolute;
+    top: -50%;
+    left: -60%;
+    width: 40%;
+    height: 200%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.65), transparent);
+    transform: rotate(25deg);
+    animation: sheen 4.5s infinite;
+  }
 
-  .subtitle {
-    color: var(--muted);
-    font-size: 12px;
+  @keyframes sheen {
+    0%, 70% { left: -60%; }
+    100% { left: 140%; }
+  }
+
+  .brand-text h1 {
+    font-size: 20px;
+    font-weight: 900;
+    letter-spacing: 0.3px;
+    background: linear-gradient(90deg, #fff 30%, var(--gold) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .brand-text span {
     display: block;
+    font-size: 12px;
+    color: var(--muted);
+    font-weight: 500;
   }
 
-  #shiftLabel {
-    background: var(--surface-2);
-    border: 1px solid var(--border);
+  .shift-chip {
+    background: var(--glass);
+    border: 1px solid var(--glass-border);
     padding: 7px 14px;
     border-radius: 999px;
     font-size: 13px;
+    font-weight: 700;
     color: var(--muted);
     display: flex;
     align-items: center;
     gap: 8px;
+    cursor: pointer;
+    transition: all 0.25s ease;
   }
 
-  #shiftLabel.active {
-    border-color: rgba(0, 230, 118, 0.35);
-    color: var(--text);
+  .shift-chip.active {
+    background: linear-gradient(135deg, rgba(245, 185, 66, 0.16), rgba(20, 20, 32, 0.8));
+    border-color: rgba(245, 185, 66, 0.45);
+    color: #fff;
+    box-shadow: 0 4px 18px rgba(245, 185, 66, 0.15);
   }
 
-  .dot {
-    width: 8px;
-    height: 8px;
+  .pulse-dot {
+    width: 9px;
+    height: 9px;
     border-radius: 50%;
     background: var(--muted);
-    display: inline-block;
   }
 
-  #shiftLabel.active .dot {
-    background: var(--green);
-    box-shadow: 0 0 8px var(--green);
+  .shift-chip.active .pulse-dot {
+    background: var(--emerald);
+    box-shadow: 0 0 10px var(--emerald);
+    animation: radarPulse 1.8s infinite;
   }
 
-  nav {
-    max-width: 1320px;
-    margin: 18px auto 0;
-    padding: 0 20px;
+  @keyframes radarPulse {
+    0% { box-shadow: 0 0 0 0 rgba(0, 230, 118, 0.7); }
+    70% { box-shadow: 0 0 0 8px rgba(0, 230, 118, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(0, 230, 118, 0); }
+  }
+
+  /* App Layout & View Transitions */
+  main {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 18px 16px;
+  }
+
+  .view-stage {
+    animation: viewReveal 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  @keyframes viewReveal {
+    from { opacity: 0; transform: translateY(18px) scale(0.985); filter: blur(4px); }
+    to { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+  }
+
+  /* Hero Dashboard Banner */
+  .hero-strip {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+
+  .stat-tile {
+    background: var(--glass);
+    backdrop-filter: blur(16px);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius-lg);
+    padding: 14px 12px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .stat-tile .val {
+    font-size: 22px;
+    font-weight: 900;
+    line-height: 1.2;
+  }
+
+  .stat-tile .lbl {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  /* Filter Chips Bar */
+  .filter-bar {
     display: flex;
     gap: 8px;
-    flex-wrap: wrap;
+    overflow-x: auto;
+    padding-bottom: 6px;
+    margin-bottom: 16px;
+    scrollbar-width: none;
   }
+  .filter-bar::-webkit-scrollbar { display: none; }
 
-  nav button {
-    background: var(--surface);
+  .chip-filter {
+    background: var(--glass);
+    border: 1px solid var(--glass-border);
     color: var(--muted);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 9px 18px;
-    font-weight: 600;
-    transition: all 0.18s ease;
+    padding: 7px 16px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: all 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
   }
 
-  nav button:hover {
-    background: var(--surface-2);
-    color: #fff;
-    border-color: #3a3a52;
-  }
-
-  nav button.active {
-    background: linear-gradient(135deg, var(--red), var(--red-dark));
-    color: #fff;
+  .chip-filter.active {
+    background: linear-gradient(135deg, var(--gold), #d9961e);
+    color: #0b0a0e;
     border-color: transparent;
-    box-shadow: 0 4px 16px rgba(255, 42, 85, 0.3);
+    box-shadow: 0 4px 16px var(--gold-glow);
+    transform: scale(1.03);
   }
 
-  main {
-    max-width: 1320px;
-    margin: 0 auto;
-    padding: 20px;
-  }
-
-  h2 {
-    font-size: 18px;
-    margin-bottom: 14px;
-    color: #fff;
-  }
-
-  h3 {
-    font-size: 16px;
-    margin-bottom: 8px;
-  }
-
+  /* Cards Grid */
   .grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
     gap: 16px;
   }
 
   .card {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    padding: 18px;
+    background: var(--glass);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius-xl);
+    padding: 20px;
     margin-bottom: 14px;
     position: relative;
-    transition: transform 0.15s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    overflow: hidden;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.38);
+    transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.3s ease, box-shadow 0.3s ease;
+    animation: cardStagger 0.5s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+
+  @keyframes cardStagger {
+    from { opacity: 0; transform: translateY(24px) scale(0.95); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
   }
 
   .grid .card { margin-bottom: 0; }
 
-  .card:hover {
-    border-color: #383852;
+  .grid .card:active { transform: scale(0.985); }
+
+  @media (hover: hover) {
+    .grid .card:hover {
+      transform: translateY(-6px);
+      border-color: rgba(245, 185, 66, 0.35);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+    }
   }
 
-  .card.ps5 {
-    border-top: 3px solid var(--ps5);
-    box-shadow: 0 8px 24px rgba(108, 92, 231, 0.07);
+  .card::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    inset-inline: 20px;
+    height: 2px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.25), transparent);
   }
 
-  .card.ps4 {
-    border-top: 3px solid var(--ps4);
-    box-shadow: 0 8px 24px rgba(0, 206, 201, 0.07);
-  }
+  .card.ps5::before { background: linear-gradient(90deg, transparent, var(--ps5), transparent); }
+  .card.ps4::before { background: linear-gradient(90deg, transparent, var(--ps4), transparent); }
 
   .card.is-busy {
-    background: linear-gradient(180deg, rgba(255, 171, 0, 0.06), var(--surface) 45%);
-    border-color: rgba(255, 171, 0, 0.35);
+    background: linear-gradient(165deg, rgba(245, 185, 66, 0.12), var(--glass) 60%);
+    border-color: rgba(245, 185, 66, 0.38);
   }
 
   .card.is-expired {
-    background: linear-gradient(180deg, rgba(255, 42, 85, 0.12), var(--surface) 50%);
-    border-color: var(--red);
-    animation: pulseBorder 1.5s infinite;
+    background: linear-gradient(165deg, rgba(255, 46, 85, 0.22), var(--glass) 65%);
+    border-color: var(--crimson);
+    animation: alarmCard 1.4s ease-in-out infinite;
   }
 
-  @keyframes pulseBorder {
-    0%, 100% { box-shadow: 0 0 0 0 rgba(255, 42, 85, 0.3); }
-    50% { box-shadow: 0 0 18px 2px rgba(255, 42, 85, 0.25); }
+  @keyframes alarmCard {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(255, 46, 85, 0.45); }
+    50% { box-shadow: 0 0 28px 4px rgba(255, 46, 85, 0.35); }
   }
 
-  .card-top {
+  .card-head {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 8px;
+    margin-bottom: 10px;
   }
 
-  .console-tag {
-    font-size: 11px;
-    font-weight: 800;
-    letter-spacing: 0.8px;
-    padding: 3px 9px;
-    border-radius: 6px;
-    background: var(--surface-2);
-    border: 1px solid var(--border);
-  }
-
-  .ps5 .console-tag { color: #a29bfe; border-color: rgba(108, 92, 231, 0.4); }
-  .ps4 .console-tag { color: #55efc4; border-color: rgba(0, 206, 201, 0.4); }
-
-  .status-pill {
+  .device-badge {
     font-size: 12px;
-    font-weight: 700;
-    padding: 3px 10px;
+    font-weight: 800;
+    padding: 4px 12px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--glass-border);
+    letter-spacing: 0.6px;
+  }
+
+  .ps5 .device-badge { color: #b8adff; border-color: rgba(140, 122, 230, 0.4); }
+  .ps4 .device-badge { color: #7ef9fa; border-color: rgba(0, 210, 211, 0.4); }
+
+  .state-badge {
+    font-size: 12px;
+    font-weight: 800;
+    padding: 4px 12px;
     border-radius: 999px;
   }
 
-  .free { background: rgba(0, 230, 118, 0.12); color: var(--green); }
-  .busy { background: rgba(255, 171, 0, 0.14); color: var(--amber); }
-  .expired { background: rgba(255, 42, 85, 0.18); color: var(--red); }
+  .free { background: rgba(0, 230, 118, 0.14); color: var(--emerald); }
+  .busy { background: var(--gold-soft); color: var(--gold); }
+  .expired { background: rgba(255, 46, 85, 0.22); color: var(--crimson); }
 
-  .table-title {
-    font-size: 20px;
-    font-weight: 800;
-    margin: 4px 0;
+  .table-row-info {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
   }
 
-  .session-meta {
+  .table-name {
+    font-size: 21px;
+    font-weight: 900;
+  }
+
+  .table-sub {
     font-size: 12px;
     color: var(--muted);
-    min-height: 18px;
+    font-weight: 500;
   }
 
-  .timer {
-    font: 800 30px "Courier New", Consolas, monospace;
-    color: #fff;
-    background: var(--bg);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    text-align: center;
-    padding: 10px 8px;
-    direction: ltr;
-    margin: 14px 0;
-    letter-spacing: 1.5px;
+  /* Circular Gauge Timer */
+  .gauge-box {
+    position: relative;
+    width: 168px;
+    height: 168px;
+    margin: 16px auto;
+    display: grid;
+    place-items: center;
   }
 
-  .is-busy .timer { color: var(--amber); border-color: rgba(255, 171, 0, 0.3); }
-  .is-expired .timer { color: var(--red); border-color: rgba(255, 42, 85, 0.45); }
+  .gauge-svg {
+    width: 168px;
+    height: 168px;
+    transform: rotate(-90deg);
+    overflow: visible;
+  }
 
-  .btn-row {
+  .gauge-track {
+    fill: none;
+    stroke: rgba(255, 255, 255, 0.06);
+    stroke-width: 9;
+  }
+
+  .gauge-fill {
+    fill: none;
+    stroke: var(--ps5);
+    stroke-width: 9;
+    stroke-linecap: round;
+    stroke-dasharray: 452.39; /* 2 * PI * 72 */
+    stroke-dashoffset: 452.39;
+    transition: stroke-dashoffset 0.9s cubic-bezier(0.34, 1.56, 0.64, 1), stroke 0.3s ease;
+    filter: drop-shadow(0 0 8px rgba(140, 122, 230, 0.45));
+  }
+
+  .ps4 .gauge-fill {
+    stroke: var(--ps4);
+    filter: drop-shadow(0 0 8px rgba(0, 210, 211, 0.45));
+  }
+
+  .is-busy .gauge-fill {
+    stroke: var(--gold);
+    filter: drop-shadow(0 0 10px var(--gold-glow));
+  }
+
+  .is-expired .gauge-fill {
+    stroke: var(--crimson);
+    filter: drop-shadow(0 0 12px var(--crimson-glow));
+  }
+
+  @keyframes orbitSpin {
+    to { transform: rotate(270deg); }
+  }
+
+  .gauge-svg.is-open {
+    animation: orbitSpin 6s linear infinite;
+  }
+
+  .gauge-core {
+    position: absolute;
+    inset: 16px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 30% 25%, rgba(255,255,255,0.06), rgba(7,7,12,0.88));
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    box-shadow: inset 0 4px 14px rgba(0,0,0,0.6);
     display: flex;
-    gap: 6px;
-    flex-wrap: wrap;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
   }
 
-  .btn-row button { flex: 1; min-width: 72px; }
+  .timer-digits {
+    font-family: 'Courier New', Consolas, monospace;
+    font-size: 22px;
+    font-weight: 900;
+    direction: ltr;
+    letter-spacing: 1px;
+    color: #fff;
+  }
+
+  .is-busy .timer-digits { color: var(--gold); }
+  .is-expired .timer-digits { color: var(--crimson); }
+
+  .timer-caption {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 2px;
+    font-weight: 700;
+  }
+
+  /* Action Buttons */
+  .actions {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    margin-top: 8px;
+  }
+
+  .actions.four {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+  }
 
   button, input, select {
-    font: inherit;
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 9px 14px;
-    background: var(--surface-2);
+    font-family: 'Tajawal', system-ui, sans-serif;
+    font-size: 14px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--glass-border);
+    padding: 10px 14px;
+    background: rgba(255, 255, 255, 0.05);
     color: var(--text);
     outline: none;
+    transition: all 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
   }
 
   input:focus, select:focus {
-    border-color: var(--red);
+    border-color: var(--gold);
+    box-shadow: 0 0 0 3px rgba(245, 185, 66, 0.18);
   }
 
   button {
     cursor: pointer;
-    background: var(--red);
-    border-color: transparent;
-    color: #fff;
-    font-weight: 600;
-    transition: background 0.15s, transform 0.1s;
+    font-weight: 800;
+    border: none;
+    background: linear-gradient(135deg, var(--gold), #d18e17);
+    color: #09080c;
+    box-shadow: 0 4px 14px rgba(245, 185, 66, 0.25);
   }
 
-  button:hover { background: #e01e46; }
-  button:active { transform: scale(0.98); }
+  button:active { transform: scale(0.94); }
 
   button.sec {
-    background: var(--surface-2);
-    border: 1px solid var(--border);
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid var(--glass-border);
     color: var(--text);
+    box-shadow: none;
   }
-  button.sec:hover { background: #232334; border-color: #3f3f5a; }
 
-  button.ok { background: #00b862; }
-  button.ok:hover { background: #009e54; }
+  button.ok {
+    background: linear-gradient(135deg, #00e676, #00a854);
+    color: #05140c;
+    box-shadow: 0 4px 14px rgba(0, 230, 118, 0.25);
+  }
 
+  button.danger {
+    background: linear-gradient(135deg, var(--crimson), #b81435);
+    color: #fff;
+    box-shadow: 0 4px 14px var(--crimson-glow);
+  }
+
+  button.swap {
+    background: rgba(140, 122, 230, 0.16);
+    border: 1px solid rgba(140, 122, 230, 0.4);
+    color: #c5baff;
+    box-shadow: none;
+  }
+
+  .actions.four button {
+    padding: 9px 6px;
+    font-size: 13px;
+  }
+
+  /* Bottom Floating App Navigation Dock (Like Study Assistant App) */
+  .bottom-dock {
+    position: fixed;
+    bottom: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(96%, 680px);
+    z-index: 80;
+    background: rgba(16, 16, 26, 0.88);
+    backdrop-filter: blur(22px);
+    -webkit-backdrop-filter: blur(22px);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 22px;
+    padding: 6px;
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 4px;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.75);
+  }
+
+  .dock-btn {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    color: var(--muted);
+    padding: 7px 4px;
+    border-radius: 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    font-size: 11px;
+    font-weight: 700;
+    transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .dock-btn svg {
+    width: 20px;
+    height: 20px;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: transform 0.25s ease;
+  }
+
+  .dock-btn.active {
+    background: linear-gradient(135deg, rgba(245, 185, 66, 0.22), rgba(245, 185, 66, 0.08));
+    color: var(--gold);
+    border: 1px solid rgba(245, 185, 66, 0.35);
+  }
+
+  .dock-btn.active svg {
+    transform: translateY(-2px) scale(1.1);
+  }
+
+  /* Helpers, Lists, Tables, Modals */
+  h2 { font-size: 18px; font-weight: 800; margin-bottom: 12px; color: #fff; }
+  h3 { font-size: 16px; font-weight: 800; margin-bottom: 6px; }
   small { color: var(--muted); }
 
   .line {
@@ -325,118 +646,98 @@
     margin: 10px 0;
   }
 
-  table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 14px;
-  }
-
-  th {
-    background: var(--surface-2);
-    color: var(--muted);
-    font-weight: 700;
-    font-size: 13px;
-  }
-
-  td, th {
-    padding: 11px 12px;
-    border-bottom: 1px solid var(--border);
-    text-align: right;
-  }
-
-  tr:hover td { background: rgba(255, 255, 255, 0.02); }
-
-  .scroll { overflow-x: auto; }
-
-  dialog {
-    background: var(--surface);
-    color: var(--text);
-    border: 1px solid #383852;
-    border-radius: 18px;
-    padding: 22px;
-    width: min(94%, 480px);
-    margin: auto;
-    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
-  }
-
-  dialog::backdrop {
-    background: rgba(4, 4, 8, 0.8);
-    backdrop-filter: blur(4px);
-  }
-
-  dialog h2 {
-    border-bottom: 1px solid var(--border);
-    padding-bottom: 10px;
-    margin-bottom: 14px;
-  }
-
-  dialog input, dialog select {
-    width: 100%;
-    margin-bottom: 6px;
-  }
-
-  label {
-    display: block;
-    margin: 10px 0 5px;
-    font-size: 13px;
-    color: var(--muted);
-  }
-
-  .metric {
-    font-size: 24px;
-    font-weight: 800;
-    color: var(--red);
-    margin-top: 6px;
-  }
-
-  .summary-bar {
-    display: flex;
-    gap: 12px;
-    flex-wrap: wrap;
-    margin-bottom: 18px;
-  }
-
-  .pill-stat {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 8px 14px;
-    font-size: 13px;
-  }
-
-  .pill-stat b { color: #fff; margin-right: 4px; }
-
   .list-item {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 10px 12px;
-    background: var(--surface-2);
-    border: 1px solid var(--border);
-    border-radius: 10px;
+    gap: 10px;
+    padding: 12px 14px;
+    background: rgba(255, 255, 255, 0.035);
+    border: 1px solid var(--glass-border);
+    border-radius: 14px;
     margin-bottom: 8px;
   }
 
+  .scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th { background: rgba(255,255,255,0.04); color: var(--gold); font-weight: 800; }
+  td, th { padding: 11px 12px; border-bottom: 1px solid var(--glass-border); text-align: right; }
+
+  dialog {
+    background: var(--glass-strong);
+    backdrop-filter: blur(24px);
+    color: var(--text);
+    border: 1px solid rgba(245, 185, 66, 0.28);
+    border-radius: 24px;
+    padding: 24px;
+    width: min(94%, 460px);
+    margin: auto;
+    box-shadow: 0 28px 80px rgba(0, 0, 0, 0.9);
+    animation: dialogZoom 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  @keyframes dialogZoom {
+    from { opacity: 0; transform: scale(0.88) translateY(16px); }
+    to { opacity: 1; transform: scale(1) translateY(0); }
+  }
+
+  dialog::backdrop {
+    background: rgba(4, 4, 10, 0.8);
+    backdrop-filter: blur(6px);
+  }
+
+  dialog h2 {
+    border-bottom: 1px solid var(--glass-border);
+    padding-bottom: 12px;
+    margin-bottom: 14px;
+  }
+
+  dialog input, dialog select { width: 100%; margin-bottom: 6px; }
+  label { display: block; margin: 10px 0 5px; font-size: 13px; color: var(--muted); font-weight: 700; }
+  .metric { font-size: 24px; font-weight: 900; color: var(--gold); margin-top: 6px; }
+
+:root{--bg:#090a0f;--glass:#14151e;--glass-strong:#191a25;--glass-border:#292b38;--gold:#ff4263;--gold-soft:#ff426319;--gold-glow:#ff42632b;--ps5:#a78bfa;--ps4:#60a5fa;--muted:#a0a5b8;--radius-xl:19px;--radius-lg:16px;--radius-md:10px}
+body{background:#090a0f;padding-bottom:100px}.mesh-bg{background:radial-gradient(ellipse at 85% 0%,#25101c,transparent 45%),#090a0f}.mesh-orb{opacity:.12;animation:none}.app-header{background:#101119ed;padding:18px 24px}.brand-emblem{background:linear-gradient(145deg,#ff4566,#a50d35);color:white;box-shadow:0 6px 24px #ff244533;border-radius:12px}.brand-text h1{background:none;-webkit-text-fill-color:#fff;font-size:19px;letter-spacing:1px}.brand-text span{color:#a0a5b8}.brand-emblem:after{display:none}
+main{max-width:1500px;padding:24px}.hero-strip{gap:14px}.stat-tile{text-align:right;padding:20px;border-radius:16px;background:linear-gradient(135deg,#1d1e2a,#11121a);border:1px solid #2c2e3b}.stat-tile .val{font-size:34px}.stat-tile .lbl{font-size:13px}.grid{grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:15px}.card{background:linear-gradient(155deg,#1a1b26,#11121a);border:1px solid #2a2c39;box-shadow:0 8px 22px #0003;padding:16px;backdrop-filter:none}.card:before{inset-inline:0;height:3px}.card.ps5{--device:#a78bfa}.card.ps4{--device:#60a5fa}.card.is-busy{background:linear-gradient(155deg,#23203b,#13141e);border-color:#65519a}.card.is-expired{background:linear-gradient(155deg,#421727,#17131c);border-color:#ff4263}.is-busy .gauge-fill{stroke:var(--device);filter:drop-shadow(0 0 7px var(--device))}.is-busy .timer-digits{color:#fff}.busy{background:#a78bfa22;color:#c4b5fd}.gauge-box,.gauge-svg{width:142px;height:142px}.gauge-core{inset:14px;background:#10111a;box-shadow:none}.timer-digits{font-size:21px;font-variant-numeric:tabular-nums;letter-spacing:0}.table-name{font-size:22px}.device-badge{border-radius:7px}.ps4 .device-badge{color:#93c5fd;border-color:#60a5fa55}.ps4 .gauge-fill{stroke:#60a5fa}.state-badge{font-size:11px}.actions{gap:7px}button,.chip-filter.active{background:linear-gradient(135deg,#ff4263,#c51c48);color:white;box-shadow:none}button.ok{background:#126b52;color:#eafff6;box-shadow:none}button.danger{background:#a91e3e;box-shadow:none}button.sec{background:#232532;border-color:#343747}.chip-filter.active{transform:none}.shift-chip.active{background:#1b2926;border-color:#245a47;box-shadow:none}.bottom-dock{background:#14151fee;border-color:#303242;border-radius:16px}.dock-btn.active{background:#ff42631a;color:#ff7189;border-color:#ff426333}.dock-btn{border:1px solid transparent}.dock-btn svg{width:22px;height:22px}.list-item{background:#191b25;border-color:#2b2e3a}dialog{border-color:#393b4d;max-height:90dvh;overflow:auto}input,select{background:#10111a;border-color:#343747}select option{background:#171923;color:white}input:focus,select:focus{border-color:#ff4263;box-shadow:0 0 0 3px #ff42631a}.page-intro{display:flex;justify-content:space-between;align-items:end;margin-bottom:22px;gap:12px}.page-intro h2{font-size:29px;margin:0}.page-intro small{font-size:12px}.eyebrow{font-size:10px;letter-spacing:3px;color:#ff7189;font-weight:800;direction:ltr;text-align:right}.sync-note{font-size:11px;color:#a0a5b8;border:1px solid #303242;padding:7px 10px;border-radius:8px;white-space:nowrap}.sync-note:before{content:'●';color:#fbbf24;margin-left:6px}.state-badge.reserved{color:#fbbf24;background:#fbbf241a}.state-badge.maintenance{color:#a0a5b8;background:#a0a5b81a}
+@media(min-width:1050px){body{padding-right:210px;padding-bottom:0}.bottom-dock{right:0;left:auto;top:82px;bottom:0;transform:none;width:210px;display:flex;flex-direction:column;justify-content:flex-start;gap:8px;padding:24px 12px;border-radius:0;border-width:0 0 0 1px;box-shadow:none}.dock-btn{flex-direction:row;justify-content:flex-start;padding:15px;gap:12px;font-size:15px}.app-header{margin-right:-210px}.grid{grid-template-columns:repeat(auto-fill,minmax(235px,1fr))}}
+@media(max-width:600px){main{padding:14px 10px}.app-header{padding:12px}.brand-text h1{font-size:14px}.brand-text span{font-size:10px}.brand-emblem{width:39px;height:39px}.shift-chip{font-size:11px;padding:6px 8px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.card{padding:11px}.table-name{font-size:17px}.table-sub{font-size:10px}.table-row-info{display:block}.gauge-box,.gauge-svg{width:116px;height:116px}.timer-digits{font-size:16px}.actions.four{grid-template-columns:repeat(2,1fr)}.actions button{font-size:11px;padding:8px 4px}.stat-tile{padding:12px 9px}.stat-tile .val{font-size:26px}.stat-tile .lbl{font-size:11px}.page-intro h2{font-size:23px}.device-badge,.state-badge{padding:3px 6px;font-size:10px}.sync-note{font-size:10px}.bottom-dock{bottom:8px}.list-item{flex-wrap:wrap}.line input{max-width:100%}.card.scroll{overflow:auto}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+:root{--bg:#101014;--glass:#1b1b22;--glass-strong:#202028;--glass-border:#33333e;--gold:#ff5269;--gold-soft:#40212b;--gold-glow:transparent;--text:#f7f5fa;--muted:#a9a7b5;--ps5:#a78bfa;--ps4:#60a5fa;--emerald:#42d99b}
+body{background:var(--bg);color:var(--text);padding:0 0 95px;font-size:15px}.mesh-bg{display:none}.app-header{position:sticky;top:0;width:100%;margin:0;padding:14px max(16px,calc((100vw - 1100px)/2));background:var(--bg);border-bottom:1px solid var(--glass-border);display:flex;align-items:center;gap:12px}.brand{flex:1}.brand-emblem{background:#e92d4e;color:white;box-shadow:none;border-radius:12px}.brand-emblem:after{display:none}.brand-text h1{font-size:17px;color:var(--text);background:none;-webkit-text-fill-color:initial}.brand-text span{font-size:11px}.shift-chip{font-size:11px;padding:8px}.theme-toggle{padding:9px;background:var(--glass);color:var(--text);border:1px solid var(--glass-border)}main{margin:0 auto!important;width:100%;max-width:1100px;padding:22px 16px}.bottom-dock{position:fixed;inset:auto 0 0;transform:none;width:100%;max-width:none;display:flex;justify-content:center;gap:5px;border-radius:0;padding:9px;background:var(--bg);border-top:1px solid var(--glass-border);box-shadow:none}.dock-btn{flex:1;max-width:145px;color:var(--muted);padding:9px 3px;border-radius:12px}.dock-btn.active{background:var(--gold-soft);color:var(--gold);border:0}.page-intro{margin:0 0 20px;display:flex;justify-content:space-between;align-items:center}.page-intro h2{font-size:27px;color:var(--text);margin:0}.eyebrow{font-size:10px;letter-spacing:2px;color:var(--gold)}.sync-note{font-size:11px;color:var(--muted)}.card,.stat-tile,.list-item{background:var(--glass);border:1px solid var(--glass-border);box-shadow:none;border-radius:19px;color:var(--text)}.card:before{display:none}.card{padding:18px}.grid{grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}.grid .card:hover{transform:none;box-shadow:none}.card.is-busy{background:var(--glass);border-color:#7959a5}.card.is-expired{background:var(--glass);border-color:#ff5269}.gauge-box{width:100%;height:65px;margin:12px 0}.gauge-svg{display:none}.gauge-core{position:static;width:100%;height:100%;border-radius:12px;background:var(--bg);box-shadow:none;border:0}.timer-digits{color:var(--text);font-size:26px}.is-busy .timer-digits{color:var(--ps5)}.actions.four{grid-template-columns:repeat(2,1fr)}button{background:#e92d4e;color:white;box-shadow:none;border-radius:11px}button.sec,input,select{background:var(--bg);color:var(--text);border:1px solid var(--glass-border)}h2,h3{color:var(--text)}.chip-filter.active{background:#e92d4e;color:white;box-shadow:none}.hero-new{background:linear-gradient(125deg,#a91435,#e52d50 60%,#692a79);color:white;border-radius:24px;padding:24px;display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;gap:12px}.hero-new h2{color:white;font-size:26px;margin:4px 0}.hero-new small{color:#ffe0e8}.hero-new strong{font-size:30px;display:block}.quick-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:15px 0}.quick-grid button{background:var(--glass);color:var(--text);border:1px solid var(--glass-border);padding:18px 8px;display:grid;gap:8px;justify-items:center}.quick-grid svg{width:25px;height:25px;stroke:var(--gold);fill:none;stroke-width:1.8}.section-title{margin:22px 0 10px}.light{--bg:#f7f3f5;--glass:#fff;--glass-strong:#fff;--glass-border:#e4dbe1;--text:#231c26;--muted:#746b78;--gold:#b51d40;--gold-soft:#fbe2e8;--emerald:#087c51}.light .timer-digits,.light .brand-text h1{color:var(--text)}.light .ps5 .device-badge{color:#6941a5}.light .ps4 .device-badge{color:#1557a0}.light .state-badge.free{color:#087c51}.light dialog{color:var(--text)}.light .shift-chip.active{background:var(--glass);color:var(--text)}.light .hero-new h2{color:white}.light .table-sub{color:var(--muted)}.light .chip-filter{background:var(--glass)}.light .chip-filter.active{background:#e92d4e}.light .dock-btn.active{color:var(--gold)}.light .gauge-core{background:var(--bg)}.light .list-item{color:var(--text)}@media(max-width:600px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.card{padding:12px}.hero-new{padding:18px}.hero-new strong{font-size:23px}.hero-new h2{font-size:21px}.brand-text h1{font-size:13px}.brand-emblem{width:36px;height:36px}.table-name{font-size:17px}.table-row-info{display:block}.timer-digits{font-size:21px}.actions button{font-size:11px;padding:8px 3px}.dock-btn{font-size:10px}.dock-btn svg{width:19px;height:19px}.page-intro h2{font-size:23px}.app-header{gap:7px}.shift-chip{max-width:105px}.quick-grid{grid-template-columns:repeat(2,1fr)}}
+
+body{isolation:isolate}.mesh-bg{display:block;z-index:-1;background:radial-gradient(ellipse at top,#211126,var(--bg) 70%)}.mesh-orb{opacity:.42}.mesh-1{background:radial-gradient(circle,#e92d4e,transparent 70%)}.mesh-2{background:radial-gradient(circle,#6544ed,transparent 70%)}.mesh-3{background:radial-gradient(circle,#258bff,transparent 70%)}.light .mesh-bg{background:var(--bg)}.light .mesh-orb{opacity:.13}.app-header,.bottom-dock{background:var(--glass);backdrop-filter:blur(22px)}.card,.stat-tile{box-shadow:0 12px 32px #0002}.hero-new{background:linear-gradient(115deg,#9b1234,#e92d4e,#7434b8,#263eac);background-size:300% 300%;animation:flow 12s ease infinite}.gauge-box{width:156px;height:156px;margin:18px auto;position:relative}.gauge-svg{display:block;width:100%;height:100%;position:absolute;inset:0}.gauge-core{position:absolute;inset:16px;width:auto;height:auto;border-radius:50%;background:var(--bg);border:1px solid var(--glass-border);box-shadow:inset 0 0 20px #0002}.gauge-track{stroke:var(--glass-border)}.timer-digits{font-size:23px}.card.ps5,.card.ps4{border-top:2px solid var(--device)}.is-busy .gauge-core{animation:breathe 3s ease-in-out infinite}.view-stage{animation:arrive .48s cubic-bezier(.2,.8,.2,1) both}.grid .card{animation:arrive .5s both}.dock-btn.active svg{animation:pop .4s ease}.category-strip{display:flex;gap:8px;overflow:auto;padding:8px 0 16px}.category-strip button{white-space:nowrap}.snack-icon{width:44px;height:44px;border-radius:15px;display:grid;place-items:center;background:var(--gold-soft);font-size:23px;margin-bottom:12px}.category-group{margin:18px 0}.category-group h2{display:flex;justify-content:space-between}.category-group .grid{margin-top:10px}.light .gauge-track{stroke:#ded5df}.light .is-busy .timer-digits{color:#6941a5}@keyframes flow{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}@keyframes breathe{50%{box-shadow:0 0 18px #9565ff44}}@keyframes arrive{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:none}}@keyframes pop{50%{transform:translateY(-5px) scale(1.2)}}@media(max-width:600px){.gauge-box{width:min(100%,132px);height:auto;aspect-ratio:1}.gauge-core{inset:13px}.timer-digits{font-size:17px}}@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+  html { scroll-padding-bottom: 100px; }
+  .bottom-dock { flex-direction: row; }
+  .dock-btn { flex-direction: column; justify-content: center; }
   [hidden] { display: none !important; }
   .xo-panel { max-width: 430px; margin: 24px auto; width: calc(100% - 32px); }
   .xo-panel input { display: block; width: 100%; }
   .xo-account-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; padding: 10px 16px; }
-  #login-error, #account-error { color: var(--red); }
+  #login-error, #account-error { color: var(--crimson); }
 </style>
 </head>
 <body>
 
-<header>
+<div class="mesh-bg">
+  <div class="mesh-orb mesh-1"></div>
+  <div class="mesh-orb mesh-2"></div>
+  <div class="mesh-orb mesh-3"></div>
+</div>
+
+<header class="app-header">
   <div class="brand">
-    <div class="brand-badge">XO</div>
-    <div>
-      <h1>XO <span>GAMING</span> SYSTEM</h1>
-      <span class="subtitle">نظام إدارة صالة الألعاب والمبيعات</span>
+    <div class="brand-emblem">XO</div>
+    <div class="brand-text">
+      <h1>XO GAMING SYSTEM</h1>
+      <span>إدارة الصالة والمبيعات الذكية</span>
     </div>
   </div>
-  <div id="shiftLabel"><span class="dot"></span><span>لا توجد وردية</span></div>
+  <button class="theme-toggle" onclick="toggleTheme()" aria-label="تبديل المظهر">◐</button><div id="shiftLabel" class="shift-chip" onclick="go('الورديات')">
+    <span class="pulse-dot"></span>
+    <span>لا توجد وردية</span>
+  </div>
 </header>
-
 
 <form id="login" class="card xo-panel">
   <h2>تسجيل الدخول</h2>
@@ -461,9 +762,10 @@
   <button id="start-cloud" style="margin-top:12px"></button>
 </section>
 <div id="workspace" hidden>
-  <nav id="nav"></nav>
-  <main id="main"></main>
+<main id="main"></main>
+<nav class="bottom-dock" id="nav"></nav>
 </div>
+
 <dialog id="dlg"></dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
@@ -472,7 +774,8 @@ const $=id=>document.getElementById(id),
 money=n=>Math.round(n||0).toLocaleString('en-US')+' ل.س',
 esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),
 uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7),
-date=t=>new Date(t).toLocaleString('ar-SY');
+date=t=>new Date(t).toLocaleString('ar-SY'),
+CIRC = 452.39; // 2 * PI * 72
 
 let db = {
   tables:[
@@ -488,11 +791,21 @@ let db = {
   shift:null
 };
 
-let page='الطاولات';
+const defaultCategories = ['مشروبات باردة','مشروبات ساخنة','شيبس','حلويات','أخرى'];
+function normalizeState(state) {
+  return {...state, categories: Array.isArray(state.categories) ? state.categories.filter(c=>typeof c==='string') : [...defaultCategories]};
+}
+db = normalizeState(db);
+let snackFilter='';
+let page='الرئيسية';
+function toggleTheme(){document.body.classList.toggle('light');localStorage.setItem('xo-theme',document.body.classList.contains('light')?'light':'dark')}
+if(localStorage.getItem('xo-theme')==='light')document.body.classList.add('light');
+let filterMode='ALL';
 const arg = value => esc(JSON.stringify(String(value)));
-function go(p){if(!member || (p==='الحسابات' && member.role!=='supervisor'))return;page=p;render();if(p==='الحسابات')void listAccounts()}
+function go(p){if(!member || $('workspace').hidden || pending || (p==='الحسابات' && member.role!=='supervisor'))return;page=p;render();if(p==='الحسابات')void listAccounts()}
+function setFilter(f){filterMode=f;render()}
 function modal(html){
-  $('dlg').innerHTML=html+'<div class="line" style="margin-top:16px;justify-content:flex-end"><button class="sec" onclick="dlg.close()">إغلاق</button></div>';
+  $('dlg').innerHTML=html+'<div class="line" style="margin-top:16px;justify-content:flex-end"><button class="sec" style="width:100%" onclick="dlg.close()">إغلاق</button></div>';
   $('dlg').showModal();
 }
 function requireShift(){
@@ -503,50 +816,96 @@ function record(kind,total,details,extra={}){
   db.sales.push({id:uid(),time:Date.now(),kind,total,details,shift:db.shift?.type||'',employee:db.shift?.name||'',...extra});
 }
 
+const ICONS = {
+ 'الرئيسية':'<svg viewBox="0 0 24 24"><path d="M3 10l9-7 9 7v11h-7v-7h-4v7H3z"/></svg>',
+ 'المزيد':'<svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg>',
+  'الطاولات': '<svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="4"/><path d="M6 12h4M8 10v4M15 11h.01M18 13h.01"/></svg>',
+  'السناكات': '<svg viewBox="0 0 24 24"><path d="M18 8h1a4 4 0 0 1 0 8h-1M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8zM6 1v3M10 1v3M14 1v3"/></svg>',
+  'المباريات': '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6l3 4-1.5 4h-3L9 10z"/></svg>',
+  'الورديات': '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>',
+  'التقارير': '<svg viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>',
+  'الإعدادات': '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>'
+};
+
 function render(){
-  $('nav').innerHTML=['الطاولات','السناكات','المباريات','الورديات','التقارير','الإعدادات',...(member?.role==='supervisor'?['الحسابات']:[])]
-    .map(p=>`<button class="${page===p?'active':''}" onclick="go('${p}')">${p}</button>`).join('');
+  $('nav').innerHTML=['الرئيسية','الطاولات','السناكات','التقارير','المزيد']
+    .map(p=>`<button class="dock-btn ${page===p?'active':''}" onclick="go('${p}')">${ICONS[p]||''}<span>${p}</span></button>`).join('');
 
   const sl=$('shiftLabel');
   if(db.shift){
-    sl.className='active';
-    sl.innerHTML=`<span class="dot"></span><span>وردية ${esc(db.shift.type)} • <b>${esc(db.shift.name)}</b></span>`;
+    sl.className='shift-chip active';
+    sl.innerHTML=`<span class="pulse-dot"></span><span>${esc(db.shift.type)} • ${esc(db.shift.name)}</span>`;
   }else{
-    sl.className='';
-    sl.innerHTML=`<span class="dot"></span><span>لا توجد وردية مفتوحة</span>`;
+    sl.className='shift-chip';
+    sl.innerHTML=`<span class="pulse-dot"></span><span>ابدأ وردية</span>`;
   }
 
   let h='';
+  if(page==='الرئيسية'){
+    const a=db.sales.filter(x=>iso(x.time)===iso(Date.now())), total=a.reduce((n,x)=>n+x.total,0), busy=db.tables.filter(t=>t.session).length;
+    h=`<section class="hero-new"><div><small>XO • لوحة اليوم</small><h2>أهلاً بك في الصالة</h2><small>إجمالي مبيعات اليوم</small><strong>${money(total)}</strong></div><div style="font-size:52px;font-weight:900;opacity:.65">XO</div></section><div class="hero-strip"><div class="stat-tile"><div class="val">${busy}/${db.tables.length}</div><div class="lbl">قيد اللعب</div></div><div class="stat-tile"><div class="val">${a.length}</div><div class="lbl">عمليات اليوم</div></div><div class="stat-tile"><div class="val">${db.tables.filter(t=>!t.session&&t.status==='فارغة').length}</div><div class="lbl">متاحة</div></div></div><h2 class="section-title">الوصول السريع</h2><div class="quick-grid">${['الطاولات','السناكات','المباريات','الورديات','التقارير','الإعدادات'].map(p=>`<button onclick="go('${p}')">${ICONS[p]||''}${p}</button>`).join('')}</div><h2 class="section-title">آخر عمليات اليوم</h2>${a.slice(-6).reverse().map(x=>`<div class="list-item"><div><b>${esc(x.details)}</b><br><small>${esc(x.kind)} • ${date(x.time)}</small></div><b>${money(x.total)}</b></div>`).join('')||'<div class="card">لا توجد مبيعات اليوم بعد</div>'}`;
+  }
+  if(page==='المزيد')h=`<div class="quick-grid">${['المباريات','الورديات','الإعدادات','التقارير',...(member?.role==='supervisor'?['الحسابات']:[])].map(p=>`<button onclick="go('${p}')">${ICONS[p]||''}${p}</button>`).join('')}</div><div class="card"><h2>المظهر والبيانات</h2><button class="sec" onclick="toggleTheme()">تبديل المظهر</button> <button class="sec" onclick="backup()">نسخة احتياطية</button><p><small>تُحفظ بيانات الصالة وتُزامَن عبر Supabase.</small></p></div>`;
+
   if(page==='الطاولات'){
     const busyCount=db.tables.filter(t=>t.session).length;
-    const freeCount=db.tables.length-busyCount;
-    h=`<div class="summary-bar">
-        <div class="pill-stat">الكل: <b>${db.tables.length}</b></div>
-        <div class="pill-stat" style="color:var(--green)">متاحة: <b>${freeCount}</b></div>
-        <div class="pill-stat" style="color:var(--amber)">قيد اللعب: <b>${busyCount}</b></div>
+    const freeCount=db.tables.filter(t=>!t.session&&t.status==='فارغة').length;
+    const shownTables = db.tables.filter(t=>{
+      if(filterMode==='PS5') return t.type==='PS5';
+      if(filterMode==='PS4') return t.type==='PS4';
+      if(filterMode==='BUSY') return !!t.session;
+      if(filterMode==='FREE') return !t.session&&t.status==='فارغة';
+      return true;
+    });
+
+    h=`<div class="hero-strip">
+        <div class="stat-tile"><div class="val" style="color:var(--gold)">${db.tables.length}</div><div class="lbl">إجمالي الأجهزة</div></div>
+        <div class="stat-tile"><div class="val" style="color:var(--emerald)">${freeCount}</div><div class="lbl">متاحة الآن</div></div>
+        <div class="stat-tile"><div class="val" style="color:var(--crimson)">${busyCount}</div><div class="lbl">قيد التشغيل</div></div>
       </div>
-      <div class="grid">`+db.tables.map(t=>{
+      <div class="filter-bar">
+        ${[['ALL','الكل'],['PS5','أجهزة PS5'],['PS4','أجهزة PS4'],['BUSY','قيد اللعب'],['FREE','المتاحة']].map(([k,lbl])=>
+          `<button class="chip-filter ${filterMode===k?'active':''}" onclick="setFilter('${k}')">${lbl}</button>`
+        ).join('')}
+      </div>
+      <div class="grid">`+shownTables.map((t,idx)=>{
       const s=t.session;
       const isExp=s&&s.end&&Date.now()>=s.end;
       const cardCls=`card ${t.type.toLowerCase()} ${s?(isExp?'is-expired':'is-busy'):''}`;
-      const stCls=s?(isExp?'expired':'busy'):'free';
+      const stCls=s?(isExp?'expired':'busy'):t.status==='فارغة'?'free':t.status==='صيانة'?'maintenance':'reserved';
       const stTxt=s?(isExp?'انتهى الوقت':'قيد اللعب'):esc(t.status);
-      const meta=s?`${esc(s.players)} لاعبين • ${s.end?'محدد بوقت':'وقت مفتوح'}`:'جاهزة للاستخدام';
-      return `<div class="${esc(cardCls)}" id="card${esc(t.id)}">
-        <div class="card-top">
-          <span class="console-tag">${esc(t.type)}</span>
-          <span class="status-pill ${stCls}" id="st${esc(t.id)}">${stTxt}</span>
+      const meta=s?`${esc(s.players)} لاعبين • ${s.end?'مؤقت':'مفتوح'}`:'جاهزة للعب';
+      const subTxt=s?(s.end?'المتبقي':'المنقضي'):'00:00';
+      const isOpenMode=s&&!s.end;
+      return `<div class="${esc(cardCls)}" id="card${esc(t.id)}" style="animation-delay:${idx*0.05}s">
+        <div class="card-head">
+          <span class="device-badge">${esc(t.type)}</span>
+          <span class="state-badge ${stCls}" id="st${esc(t.id)}">${stTxt}</span>
         </div>
-        <div class="table-title">طاولة ${esc(t.n)}</div>
-        <div class="session-meta">${meta}</div>
-        <div class="timer" id="tm${esc(t.id)}">00:00:00</div>
-        <div class="btn-row">
-          ${s?`<button class="ok" onclick="finish(${arg(t.id)})">فاتورة</button>
+        <div class="table-row-info">
+          <div class="table-name">طاولة ${esc(t.n)}</div>
+          <div class="table-sub">${meta}</div>
+        </div>
+        <div class="gauge-box">
+          <svg class="gauge-svg ${isOpenMode?'is-open':''}" id="svg${esc(t.id)}" viewBox="0 0 168 168">
+            <circle class="gauge-track" cx="84" cy="84" r="72"></circle>
+            <circle class="gauge-fill" id="pg${esc(t.id)}" cx="84" cy="84" r="72" style="stroke-dashoffset:${isOpenMode?CIRC*0.25:CIRC}"></circle>
+          </svg>
+          <div class="gauge-core">
+            <div class="timer-digits" id="tm${esc(t.id)}">00:00:00</div>
+            <div class="timer-caption" id="sub${esc(t.id)}">${subTxt}</div>
+          </div>
+        </div>
+        ${s?`<div class="actions four">
+               <button class="ok" onclick="finish(${arg(t.id)})">فاتورة</button>
                <button class="sec" onclick="addSnack(${arg(t.id)})">+ سناك</button>
-               <button class="sec" onclick="extend(${arg(t.id)})">تمديد</button>`
-             :`<button onclick="start(${arg(t.id)})">بدء اللعب</button>
-               <button class="sec" onclick="statusTable(${arg(t.id)})">الحالة</button>`}
-        </div>
+               <button class="sec" onclick="extend(${arg(t.id)})">تمديد</button>
+               <button class="swap" onclick="switchModal(${arg(t.id)})">نقل</button>
+             </div>`
+           :`<div class="actions">
+               <button onclick="start(${arg(t.id)})">بدء الجلسة</button>
+               <button class="sec" onclick="statusTable(${arg(t.id)})">الحالة</button>
+             </div>`}
       </div>`;
     }).join('')+'</div>';
   }
@@ -570,7 +929,7 @@ function render(){
           <button onclick="addDur()">إضافة مدة</button>
         </div>
         <div class="line">
-          ${db.dur.map(d=>`<span class="pill-stat">${esc(d)} دقيقة <button class="sec" style="padding:2px 8px;margin-right:6px" onclick="delDur(${Number(d)})">×</button></span>`).join('')}
+          ${db.dur.map(d=>`<span class="chip-filter" style="cursor:default">${esc(d)} دقيقة <button class="sec" style="padding:2px 8px;margin-right:6px" onclick="delDur(${Number(d)})">×</button></span>`).join('')}
         </div>
         <div class="scroll" style="margin-top:12px">
           <table>
@@ -582,29 +941,11 @@ function render(){
   }
 
   if(page==='السناكات'){
-    h=`<div class="card">
-        <h2>إضافة منتج جديد</h2>
-        <div class="line">
-          <input id="pn" placeholder="اسم المنتج">
-          <input id="pc" type="number" placeholder="سعر الشراء">
-          <input id="pp" type="number" placeholder="سعر البيع">
-          <input id="pq" type="number" placeholder="الكمية">
-          <button onclick="product()">إضافة</button>
-        </div>
-      </div>
-      <div class="grid">
-        ${db.products.map(p=>`<div class="card">
-          <div class="card-top">
-            <span class="console-tag">مخزون: ${esc(p.qty)}</span>
-            <span style="color:var(--green);font-weight:700">${money(p.price)}</span>
-          </div>
-          <h3>${esc(p.name)}</h3>
-          <div class="btn-row" style="margin-top:12px">
-            <button onclick="sellSnack(${arg(p.id)})">بيع مباشر</button>
-            <button class="sec" onclick="restock(${arg(p.id)})">+ مخزون</button>
-          </div>
-        </div>`).join('')}
-      </div>`;
+    const cats=[...new Set([...db.categories,...db.products.map(p=>p.category||'أخرى')])];
+    h=`<div class="hero-new"><div><small>XO / SNACK BAR</small><h2>المخزون والمبيعات</h2><small>إدارة الأصناف حسب القسم</small></div><strong>${db.products.length} صنف</strong></div>
+    <div class="card"><h2>إضافة صنف</h2><div class="line"><input id="pn" placeholder="اسم المنتج"><select id="pcat">${cats.map(c=>`<option>${esc(c)}</option>`).join('')}</select><input id="pc" type="number" placeholder="سعر الشراء"><input id="pp" type="number" placeholder="سعر البيع"><input id="pq" type="number" placeholder="الكمية"><button onclick="product()">إضافة</button></div><div class="line"><input id="newcat" placeholder="اسم قسم جديد"><button class="sec" onclick="addCategory()">+ قسم</button></div></div>
+    <div class="category-strip"><button class="${!snackFilter?'':'sec'}" onclick="filterSnack(-1)">الكل</button>${cats.map((c,i)=>`<button class="${snackFilter===c?'':'sec'}" onclick="filterSnack(${i})">${esc(c)}</button>`).join('')}</div>
+    ${cats.filter(c=>!snackFilter||c===snackFilter).map(c=>`<section class="category-group"><h2>${esc(c)} <button class="sec" onclick="removeCategory(${cats.indexOf(c)})">حذف القسم</button></h2><div class="grid">${db.products.filter(p=>(p.category||'أخرى')===c).map(p=>`<div class="card"><div class="snack-icon">${c.includes('مشروبات')?'☕':c==='حلويات'?'🍫':'▦'}</div><h3>${esc(p.name)}</h3><div class="card-head"><small>المخزون: ${esc(p.qty)}</small><b style="color:var(--emerald)">${money(p.price)}</b></div><div class="actions"><button onclick="sellSnack(${arg(p.id)})">بيع</button><button class="sec" onclick="restock(${arg(p.id)})">+ مخزون</button></div></div>`).join('')||'<small>لا توجد أصناف في هذا القسم</small>'}</div></section>`).join('')}`;
   }
 
   if(page==='المباريات'){
@@ -620,9 +961,9 @@ function render(){
       </div>
       <div class="grid">
         ${db.events.map(e=>`<div class="card">
-          <div class="card-top">
-            <span class="console-tag">${money(e.price)}</span>
-            <span class="status-pill free">المباع: ${esc(e.sold)} / ${esc(e.cap)}</span>
+          <div class="card-head">
+            <span class="device-badge">${money(e.price)}</span>
+            <span class="state-badge free">المباع: ${esc(e.sold)} / ${esc(e.cap)}</span>
           </div>
           <h3>${esc(e.name)}</h3>
           <small style="display:block;margin-bottom:12px">${esc(e.time.replace('T',' '))}</small>
@@ -637,7 +978,7 @@ function render(){
         ${db.shift
           ?`<div class="list-item">
               <div><b>${esc(db.shift.name)}</b> — وردية ${esc(db.shift.type)}<br><small>بدأت: ${date(db.shift.start)}</small></div>
-              <button onclick="closeShift()">إغلاق الوردية</button>
+              <button class="danger" onclick="closeShift()">إغلاق الوردية</button>
             </div>`
           :`<div class="line">
               <input id="emp" placeholder="اسم الموظف">
@@ -658,7 +999,7 @@ function render(){
           <button onclick="report()">عرض</button>
           <button class="sec" onclick="today()">ملخص اليوم</button>
           <button class="sec" onclick="exportCSV()">تصدير CSV</button>
-          <button class="sec" onclick="backup()">نسخة احتياطية</button>
+          <button class="sec" onclick="backup()">نسخة احتياطية</button><button class="sec" onclick="document.getElementById('restoreFile').click()">استيراد نسخة</button><input id="restoreFile" type="file" accept=".json" hidden onchange="restoreBackup(this)">
         </div>
       </div>
       <div id="report"></div>`;
@@ -666,9 +1007,9 @@ function render(){
 
   if(page==='الحسابات' && member?.role==='supervisor'){
     if($('account-list'))return;
-    h='<div class="card"><h2>إدارة الحسابات</h2><button onclick="accountForm()">إضافة موظف</button><div id="account-list">جاري تحميل الحسابات…</div></div>';
+    h='<div class="card"><button onclick="accountForm()">إضافة موظف</button><div id="account-list">جاري تحميل الحسابات…</div></div>';
   }
-  $('main').innerHTML=h;
+  $('main').innerHTML=`<div class="view-stage"><div class="page-intro"><div><div class="eyebrow">XO / CONTROL CENTER</div><h2>${page}</h2><small>إدارة الصالة • ${new Date().toLocaleDateString('ar-SY')}</small></div></div>${h}</div>`;
   if(page==='التقارير')report();
   tick();
 }
@@ -678,10 +1019,11 @@ function addTable(){let n=Number($('num').value),type=$('typ').value;if(!Number.
 function delTable(id){let t=db.tables.find(t=>t.id===id);if(t.session)return alert('الطاولة قيد اللعب');if(confirm('حذف الطاولة؟')){db.tables=db.tables.filter(t=>t.id!==id);save();render()}}
 function addDur(){let n=Number($('dur').value);if(n>0&&Number.isInteger(n)&&!db.dur.includes(n)){db.dur.push(n);db.dur.sort((a,b)=>a-b);save();render()}}
 function delDur(n){db.dur=db.dur.filter(x=>x!==n);save();render()}
-function statusTable(id){modal(`<h2>تغيير حالة الطاولة</h2><div class="line">${['فارغة','محجوزة','صيانة','مشغولة'].map(s=>`<button class="sec" onclick="setStatus(${arg(id)},'${s}')">${s}</button>`).join('')}</div>`)}
+function statusTable(id){modal(`<h2>تغيير حالة الطاولة</h2><div class="actions">${['فارغة','محجوزة','صيانة','مشغولة'].map(s=>`<button class="sec" onclick="setStatus(${arg(id)},'${s}')">${s}</button>`).join('')}</div>`)}
 function setStatus(id,s){db.tables.find(t=>t.id===id).status=s;save();dlg.close();render()}
 
 function start(id){
+  if(db.tables.find(t=>t.id===id)?.status==='صيانة')return alert('الطاولة في الصيانة');
   if(!requireShift())return;
   modal(`<h2>بدء جلسة جديدة</h2>
     <label>عدد اللاعبين</label>
@@ -699,25 +1041,61 @@ function begin(id){
   let t=db.tables.find(t=>t.id===id),n=Number($('players').value),d=$('duration').value,custom=d==='custom',minutes=custom?Number($('custom').value):Number(d),r=db.rates[t.type+'-'+n+'-'+(custom?'open':d)];
   if(r===undefined||(!(d==='open')&&!(minutes>0)))return alert('حدد سعراً ومدة صالحة في الإعدادات أولاً');
   let now=Date.now();
-  t.session={start:now,end:d==='open'?null:now+minutes*60000,players:n,rate:r,fixed:d==='open'?null:custom?r*minutes/60:r,paid:Math.max(0,Number($('paid').value)||0),snacks:[],shift:db.shift.type,employee:db.shift.name};
+  t.session={start:now,end:d==='open'?null:now+minutes*60000,totalMs:d==='open'?null:minutes*60000,players:n,rate:r,fixed:d==='open'?null:custom?r*minutes/60:r,paid:Math.max(0,Number($('paid').value)||0),snacks:[],shift:db.shift.type,employee:db.shift.name};
   save();dlg.close();render();
+}
+
+function switchModal(fromId){
+  const fromT = db.tables.find(t=>t.id===fromId);
+  const avail = db.tables.filter(t=>t.id!==fromId && !t.session);
+  if(!avail.length) return alert('لا توجد طاولات فارغة متاحة حالياً للنقل');
+  modal(`<h2>نقل الجلسة من ${esc(fromT.type)} — طاولة ${esc(fromT.n)}</h2>
+    <p style="color:var(--muted);font-size:13px;margin-bottom:12px">اختر الطاولة الفارغة لنقل الوقت والسناكات واللاعبين إليها:</p>
+    ${avail.map(t=>`<div class="list-item">
+      <span><b>${esc(t.type)}</b> — طاولة ${esc(t.n)} <small>(${esc(t.status)})</small></span>
+      <button class="swap" onclick="doSwitch(${arg(fromId)},${arg(t.id)})">نقل هنا</button>
+    </div>`).join('')}`);
+}
+
+function doSwitch(fromId, toId){
+  const fromT = db.tables.find(t=>t.id===fromId);
+  const toT = db.tables.find(t=>t.id===toId);
+  if(!fromT || !toT || !fromT.session || toT.session) return;
+  toT.session = fromT.session;
+  toT.status = 'مشغولة';
+  delete fromT.session;
+  fromT.status = 'فارغة';
+  save();
+  dlg.close();
+  render();
 }
 
 function tick(){
   for(let t of db.tables){
-    let s=t.session,el=$('tm'+t.id);
+    let s=t.session,el=$('tm'+t.id),pg=$('pg'+t.id),svg=$('svg'+t.id),sub=$('sub'+t.id);
     if(!s||!el)continue;
-    let ms=s.end?Math.max(0,s.end-Date.now()):Date.now()-s.start;
+    let now=Date.now();
+    let ms=s.end?Math.max(0,s.end-now):now-s.start;
     el.textContent=[Math.floor(ms/3600000),Math.floor(ms/60000)%60,Math.floor(ms/1000)%60].map(n=>String(n).padStart(2,'0')).join(':');
+
+    if(pg){
+      if(s.end){
+        let total = s.totalMs || (s.end - s.start) || 1;
+        let ratio = Math.min(1, Math.max(0, ms / total));
+        pg.style.strokeDashoffset = CIRC * (1 - ratio);
+      } else {
+        svg?.classList.add('is-open');
+        pg.style.strokeDashoffset = CIRC * 0.25;
+      }
+    }
+
     if(s.end&&ms===0){
       $('st'+t.id).textContent='انتهى الوقت';
-      $('st'+t.id).className='status-pill expired';
+      $('st'+t.id).className='state-badge expired';
+      if(sub) sub.textContent='انتهت المدة';
       $('card'+t.id)?.classList.add('is-expired');
       const expiration = t.id + ':' + s.end;
-      if(!expiredSessions.has(expiration) && !dlg.open && !pending){
-        expiredSessions.add(expiration);
-        finish(t.id);
-      }
+      if(!expiredSessions.has(expiration) && !dlg.open && !pending){expiredSessions.add(expiration);finish(t.id)}
     }
   }
 }
@@ -728,7 +1106,13 @@ function extend(id){
   if(!s.end)return alert('الجلسة مفتوحة بالفعل');
   let n=Number(prompt('أدخل دقائق التمديد:'));
   let r=db.rates[t.type+'-'+s.players+'-open'];
-  if(n>0&&r!==undefined){s.end+=n*60000;s.fixed+=r*n/60;s.alerted=false;save();render()}
+  if(n>0&&r!==undefined){
+    s.end+=n*60000;
+    s.totalMs=(s.totalMs||(s.end-s.start))+n*60000;
+    s.fixed+=r*n/60;
+    s.alerted=false;
+    save();render();
+  }
   else alert('حدد سعر الساعة المفتوحة في الإعدادات أولاً');
 }
 
@@ -737,7 +1121,7 @@ function finish(id){
   modal(`<h2>فاتورة ${esc(t.type)} — طاولة ${esc(t.n)}</h2>
     <div class="list-item"><span>اللعب (${mins} دقيقة)</span><b>${money(play)}</b></div>
     ${s.snacks.map(x=>`<div class="list-item"><span>${esc(x.name)} × ${esc(x.qty)}</span><b>${money(x.total)}</b></div>`).join('')}
-    <div class="list-item" style="border-color:var(--red)"><span>الإجمالي الكلي</span><b style="color:var(--red);font-size:18px">${money(total)}</b></div>
+    <div class="list-item" style="border-color:var(--gold)"><span>الإجمالي الكلي</span><b style="color:var(--gold);font-size:18px">${money(total)}</b></div>
     <p style="margin:10px 0;color:var(--muted)">المدفوع مسبقاً: ${money(s.paid)} | <b style="color:#fff">المتبقي للتحصيل: ${money(total-s.paid)}</b></p>
     <button style="width:100%" class="ok" onclick="settle(${arg(id)},${Number(play)},${Number(mins)})">تأكيد التحصيل وإنهاء الجلسة</button>`);
 }
@@ -749,12 +1133,12 @@ function settle(id,play,mins){
   delete t.session;t.status='فارغة';save();dlg.close();render();
 }
 
-function product(){let name=$('pn').value.trim(),cost=Number($('pc').value),price=Number($('pp').value),qty=Number($('pq').value);if(!name||[cost,price,qty].some(n=>n<0)||!Number.isInteger(qty))return alert('بيانات غير صالحة');db.products.push({id:uid(),name,cost,price,qty});save();render()}
+function snackCats(){return [...new Set([...db.categories,...db.products.map(p=>p.category||'أخرى')])]} function filterSnack(i){snackFilter=snackCats()[i]||'';render()} function addCategory(){let c=$('newcat').value.trim();if(c&&!snackCats().includes(c)){db.categories.push(c);save();render()}} function removeCategory(i){let c=snackCats()[i];if(c==='أخرى'||db.products.some(p=>(p.category||'أخرى')===c))return alert('لا يمكن حذف قسم يحتوي على أصناف أو القسم الافتراضي');if(confirm('حذف القسم؟')){db.categories=db.categories.filter(x=>x!==c);snackFilter='';save();render()}} function product(){let name=$('pn').value.trim(),cost=Number($('pc').value),price=Number($('pp').value),qty=Number($('pq').value);if(!name||[cost,price,qty].some(n=>n<0)||!Number.isInteger(qty))return alert('بيانات غير صالحة');db.products.push({id:uid(),name,cost,price,qty,category:$('pcat').value});save();render()}
 function restock(id){let p=db.products.find(p=>p.id===id),n=Number(prompt('الكمية المضافة:'));if(Number.isInteger(n)&&n>0){p.qty+=n;save();render()}}
 function sellSnack(id,table){if(!requireShift())return;let p=db.products.find(p=>p.id===id),n=Number(prompt('الكمية:',1));if(!Number.isInteger(n)||n<1||n>p.qty)return alert('كمية غير متاحة');p.qty-=n;let x={name:p.name,qty:n,total:p.price*n,cost:p.cost*n};if(table)db.tables.find(t=>t.id===table).session.snacks.push(x);else record('سناك',x.total,x.name,{qty:n,cost:x.cost});save();if(dlg.open)dlg.close();render()}
 function addSnack(id){modal('<h2>إضافة سناك للفاتورة</h2>'+(db.products.map(p=>`<div class="list-item"><span>${esc(p.name)} (${esc(p.qty)}) — <b>${money(p.price)}</b></span><button onclick="sellSnack(${arg(p.id)},${arg(id)})">إضافة</button></div>`).join('')||'<small>لا توجد منتجات مضافة</small>'))}
 function eventAdd(){let name=$('en').value.trim(),time=$('et').value,price=Number($('ep').value),cap=Number($('eq').value);if(!name||!time||price<0||!Number.isInteger(cap)||cap<1)return alert('أكمل البيانات');db.events.push({id:uid(),name,time,price,cap,sold:0});save();render()}
-function ticket(id){if(!requireShift())return;let e=db.events.find(e=>e.id===id),n=Number(prompt('عدد التذاكر:',1));if(!Number.isInteger(n)||n<1||n>e.cap-e.sold)return alert('عدد غير متاح');if(!confirm('تحصيل '+money(n*e.price)+'؟'))return;e.sold+=n;record('تذاكر',n*e.price,e.name,{qty:n});render()}
+function ticket(id){if(!requireShift())return;let e=db.events.find(e=>e.id===id),n=Number(prompt('عدد التذاكر:',1));if(!Number.isInteger(n)||n<1||n>e.cap-e.sold)return alert('عدد غير متاح');if(!confirm('تحصيل '+money(n*e.price)+'؟'))return;e.sold+=n;record('تذاكر',n*e.price,e.name,{qty:n});save();render()}
 function openShift(){let name=$('emp').value.trim();if(!name)return alert('أدخل اسم الموظف');db.shift={name,type:$('sh').value,start:Date.now()};save();render()}
 function closeShift(){if(db.tables.some(t=>t.session))return alert('أنهِ الجلسات النشطة قبل إغلاق الوردية');db.shifts.push({...db.shift,end:Date.now()});db.shift=null;save();render()}
 function iso(t){let d=new Date(t);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
@@ -772,22 +1156,22 @@ function report(){
     </div>
     <div class="card">
       <p>تغير الإيرادات الشهرية: <b>${last?((m(month)-last)/last*100).toFixed(1)+'%':'لا توجد مقارنة سابقة'}</b></p>
-      <p style="margin:6px 0">صافي ربح السناكات: <b style="color:var(--green)">${money(sum('سناك')-a.filter(s=>s.kind==='سناك').reduce((n,s)=>n+(s.cost||0),0))}</b></p>
+      <p style="margin:6px 0">صافي ربح السناكات: <b style="color:var(--emerald)">${money(sum('سناك')-a.filter(s=>s.kind==='سناك').reduce((n,s)=>n+(s.cost||0),0))}</b></p>
       <h3 style="margin-top:14px">ساعات تشغيل الطاولات</h3>
       ${db.tables.map(t=>[t.type+' '+t.n,groups[t.type+' '+t.n]||0]).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="list-item"><span>${esc(k)}</span><b>${(v/60).toFixed(2)} ساعة</b></div>`).join('')}
     </div>
     <div class="card scroll">
       <table>
         <tr><th>التاريخ</th><th>النوع</th><th>التفاصيل</th><th>الموظف</th><th>الوردية</th><th>المبلغ</th></tr>
-        ${a.slice().reverse().map(s=>`<tr><td>${date(s.time)}</td><td>${esc(s.kind)}</td><td>${esc(s.details)}</td><td>${esc(s.employee)}</td><td>${esc(s.shift)}</td><td><b>${money(s.total)}</b></td></tr>`).join('')}
+        ${a.slice().reverse().map(s=>`<tr><td>${date(s.time)}</td><td>${s.kind}</td><td>${esc(s.details)}</td><td>${esc(s.employee)}</td><td>${esc(s.shift)}</td><td><b>${money(s.total)}</b></td></tr>`).join('')}
       </table>
     </div>`;
 }
 
 function download(name,data,type){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 function exportCSV(){let rows=[['التاريخ','النوع','التفاصيل','الموظف','الوردية','المبلغ','الدقائق','اللاعبون','الكمية','التكلفة','بداية اللعب','نهاية اللعب'],...filtered().map(s=>[date(s.time),s.kind,s.details,s.employee,s.shift,s.total,s.minutes,s.players,s.qty,s.cost,s.start?date(s.start):'',s.end?date(s.end):''])];download('XO-report.csv','\ufeff'+rows.map(r=>r.map(v=>'"'+String(v??'').replace(/^[=+@-]/,"'$&").replace(/"/g,'""')+'"').join(',')).join('\r\n'),'text/csv;charset=utf-8')}
+async function restoreBackup(input){const baseRevision=revision;try{const x=JSON.parse(await input.files[0].text());if(!['tables','dur','products','events','sales','shifts'].every(k=>Array.isArray(x[k]))||!x.rates||typeof x.rates!=='object')throw Error();if(!confirm('سيتم استبدال البيانات الحالية بالنسخة المستوردة. هل تريد المتابعة؟'))return;if(pending || revision!==baseRevision)return alert('تغيّرت البيانات أثناء فتح الملف. أعد محاولة الاستيراد.');backup();db=normalizeState(x);save();render()}catch{alert('ملف النسخة غير صالح')}}
 function backup(){download('XO-backup.json',JSON.stringify(db),'application/json')}
-
 const cloud = window.supabase?.createClient('https://qxskkxgszsgugjzhmcvy.supabase.co', "sb_publishable_4op6N8_ZVWiKCfptptOLsw_WQ7Du8l8", {
   auth: { storageKey: 'xo-v5-auth', detectSessionInUrl: false }
 });
@@ -800,7 +1184,7 @@ const pendingKey = () => 'xo-v5-pending:' + member.user_id;
 
 function feedback(message, error = false) {
   $('sync-status').textContent = message;
-  $('sync-status').style.color = error ? 'var(--red)' : 'var(--muted)';
+  $('sync-status').style.color = error ? 'var(--crimson)' : 'var(--muted)';
 }
 
 function preservePending() {
@@ -815,7 +1199,7 @@ function preservePending() {
 function acceptState(row) {
   if (!row || row.revision <= revision) return;
   if (dlg.open && page !== 'الحسابات') dlg.close();
-  db = row.payload;
+  db = normalizeState(row.payload);
   revision = row.revision;
   $('workspace').hidden = false;
   $('initial-options').hidden = true;
@@ -888,7 +1272,7 @@ async function sendPending() {
       acceptState(current.data);
     } else {
       const needsRender = $('workspace').hidden;
-      db = draft.payload;
+      db = normalizeState(draft.payload);
       revision = draft.expected + 1;
       $('workspace').hidden = false;
       $('initial-options').hidden = true;
@@ -1045,7 +1429,7 @@ $('sign-out').onclick = () => void signOut();
 $('retry-save').onclick = () => void sendPending();
 $('start-cloud').onclick = () => {
   if (!legacyState && !confirm('تهيئة السحابة ببيانات جديدة؟')) return;
-  if (legacyState) db = legacyState;
+  if (legacyState) db = normalizeState(legacyState);
   save();
 };
 setInterval(() => void refreshState(), 10000);
@@ -1058,6 +1442,7 @@ if (cloud) {
     $('login-error').textContent = 'تعذّر استعادة الجلسة. سجّل الدخول مجدداً.';
   }).finally(() => { $('login-button').disabled = false; });
 } else $('login-error').textContent = 'تعذّر تحميل الاتصال بالسحابة. أعد تحميل الصفحة.';
+
 
 </script>
 </body>
