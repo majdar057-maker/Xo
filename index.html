@@ -798,11 +798,15 @@ function normalizeState(state) {
 db = normalizeState(db);
 let snackFilter='';
 let page='الرئيسية';
+const isSupervisor = () => member?.role === 'supervisor';
+const restricted = new Set(['الإعدادات','التقارير','الحسابات']);
+const allowedPages = pages => pages.filter(p => !restricted.has(p) || isSupervisor());
+const readShared = () => cloud.rpc('xo_read');
 function toggleTheme(){document.body.classList.toggle('light');localStorage.setItem('xo-theme',document.body.classList.contains('light')?'light':'dark')}
 if(localStorage.getItem('xo-theme')==='light')document.body.classList.add('light');
 let filterMode='ALL';
 const arg = value => esc(JSON.stringify(String(value)));
-function go(p){if(!member || $('workspace').hidden || pending || (p==='الحسابات' && member.role!=='supervisor'))return;page=p;render();if(p==='الحسابات')void listAccounts()}
+function go(p){if(!member || $('workspace').hidden || pending || (restricted.has(p) && !isSupervisor()))return;page=p;render();if(p==='الحسابات')void listAccounts()}
 function setFilter(f){filterMode=f;render()}
 function modal(html){
   $('dlg').innerHTML=html+'<div class="line" style="margin-top:16px;justify-content:flex-end"><button class="sec" style="width:100%" onclick="dlg.close()">إغلاق</button></div>';
@@ -828,7 +832,8 @@ const ICONS = {
 };
 
 function render(){
-  $('nav').innerHTML=['الرئيسية','الطاولات','السناكات','التقارير','المزيد']
+  if(restricted.has(page) && !isSupervisor()) page='الرئيسية';
+  $('nav').innerHTML=allowedPages(['الرئيسية','الطاولات','السناكات','التقارير','المزيد'])
     .map(p=>`<button class="dock-btn ${page===p?'active':''}" onclick="go('${p}')">${ICONS[p]||''}<span>${p}</span></button>`).join('');
 
   const sl=$('shiftLabel');
@@ -842,10 +847,10 @@ function render(){
 
   let h='';
   if(page==='الرئيسية'){
-    const a=db.sales.filter(x=>iso(x.time)===iso(Date.now())), total=a.reduce((n,x)=>n+x.total,0), busy=db.tables.filter(t=>t.session).length;
-    h=`<section class="hero-new"><div><small>XO • لوحة اليوم</small><h2>أهلاً بك في الصالة</h2><small>إجمالي مبيعات اليوم</small><strong>${money(total)}</strong></div><div style="font-size:52px;font-weight:900;opacity:.65">XO</div></section><div class="hero-strip"><div class="stat-tile"><div class="val">${busy}/${db.tables.length}</div><div class="lbl">قيد اللعب</div></div><div class="stat-tile"><div class="val">${a.length}</div><div class="lbl">عمليات اليوم</div></div><div class="stat-tile"><div class="val">${db.tables.filter(t=>!t.session&&t.status==='فارغة').length}</div><div class="lbl">متاحة</div></div></div><h2 class="section-title">الوصول السريع</h2><div class="quick-grid">${['الطاولات','السناكات','المباريات','الورديات','التقارير','الإعدادات'].map(p=>`<button onclick="go('${p}')">${ICONS[p]||''}${p}</button>`).join('')}</div><h2 class="section-title">آخر عمليات اليوم</h2>${a.slice(-6).reverse().map(x=>`<div class="list-item"><div><b>${esc(x.details)}</b><br><small>${esc(x.kind)} • ${date(x.time)}</small></div><b>${money(x.total)}</b></div>`).join('')||'<div class="card">لا توجد مبيعات اليوم بعد</div>'}`;
+    const a=isSupervisor()?db.sales.filter(x=>iso(x.time)===iso(Date.now())):db.sales, total=a.reduce((n,x)=>n+x.total,0), busy=db.tables.filter(t=>t.session).length;
+    h=`<section class="hero-new"><div><small>XO • لوحة اليوم</small><h2>أهلاً بك في الصالة</h2><small>${isSupervisor()?'إجمالي مبيعات اليوم':'إجمالي مبيعات الوردية'}</small><strong>${money(total)}</strong></div><div style="font-size:52px;font-weight:900;opacity:.65">XO</div></section><div class="hero-strip"><div class="stat-tile"><div class="val">${busy}/${db.tables.length}</div><div class="lbl">قيد اللعب</div></div><div class="stat-tile"><div class="val">${a.length}</div><div class="lbl">${isSupervisor()?'عمليات اليوم':'عمليات الوردية'}</div></div><div class="stat-tile"><div class="val">${db.tables.filter(t=>!t.session&&t.status==='فارغة').length}</div><div class="lbl">متاحة</div></div></div><h2 class="section-title">الوصول السريع</h2><div class="quick-grid">${allowedPages(['الطاولات','السناكات','المباريات','الورديات','التقارير','الإعدادات']).map(p=>`<button onclick="go('${p}')">${ICONS[p]||''}${p}</button>`).join('')}</div><h2 class="section-title">${isSupervisor()?'آخر عمليات اليوم':'آخر عمليات الوردية'}</h2>${a.slice(-6).reverse().map(x=>`<div class="list-item"><div><b>${esc(x.details)}</b><br><small>${esc(x.kind)} • ${date(x.time)}</small></div><b>${money(x.total)}</b></div>`).join('')||'<div class="card">لا توجد مبيعات اليوم بعد</div>'}`;
   }
-  if(page==='المزيد')h=`<div class="quick-grid">${['المباريات','الورديات','الإعدادات','التقارير',...(member?.role==='supervisor'?['الحسابات']:[])].map(p=>`<button onclick="go('${p}')">${ICONS[p]||''}${p}</button>`).join('')}</div><div class="card"><h2>المظهر والبيانات</h2><button class="sec" onclick="toggleTheme()">تبديل المظهر</button> <button class="sec" onclick="backup()">نسخة احتياطية</button><p><small>تُحفظ بيانات الصالة وتُزامَن عبر Supabase.</small></p></div>`;
+  if(page==='المزيد')h=`<div class="quick-grid">${allowedPages(['المباريات','الورديات','الإعدادات','التقارير','الحسابات']).map(p=>`<button onclick="go('${p}')">${ICONS[p]||''}${p}</button>`).join('')}</div><div class="card"><h2>المظهر والبيانات</h2><button class="sec" onclick="toggleTheme()">تبديل المظهر</button> ${isSupervisor()?'<button class="sec" onclick="backup()">نسخة احتياطية</button>':''}<p><small>تُحفظ بيانات الصالة وتُزامَن عبر Supabase.</small></p></div>`;
 
   if(page==='الطاولات'){
     const busyCount=db.tables.filter(t=>t.session).length;
@@ -943,13 +948,13 @@ function render(){
   if(page==='السناكات'){
     const cats=[...new Set([...db.categories,...db.products.map(p=>p.category||'أخرى')])];
     h=`<div class="hero-new"><div><small>XO / SNACK BAR</small><h2>المخزون والمبيعات</h2><small>إدارة الأصناف حسب القسم</small></div><strong>${db.products.length} صنف</strong></div>
-    <div class="card"><h2>إضافة صنف</h2><div class="line"><input id="pn" placeholder="اسم المنتج"><select id="pcat">${cats.map(c=>`<option>${esc(c)}</option>`).join('')}</select><input id="pc" type="number" placeholder="سعر الشراء"><input id="pp" type="number" placeholder="سعر البيع"><input id="pq" type="number" placeholder="الكمية"><button onclick="product()">إضافة</button></div><div class="line"><input id="newcat" placeholder="اسم قسم جديد"><button class="sec" onclick="addCategory()">+ قسم</button></div></div>
+    ${isSupervisor()?`<div class="card"><h2>إضافة صنف</h2><div class="line"><input id="pn" placeholder="اسم المنتج"><select id="pcat">${cats.map(c=>`<option>${esc(c)}</option>`).join('')}</select><input id="pc" type="number" placeholder="سعر الشراء"><input id="pp" type="number" placeholder="سعر البيع"><input id="pq" type="number" placeholder="الكمية"><button onclick="product()">إضافة</button></div><div class="line"><input id="newcat" placeholder="اسم قسم جديد"><button class="sec" onclick="addCategory()">+ قسم</button></div></div>`: ''}
     <div class="category-strip"><button class="${!snackFilter?'':'sec'}" onclick="filterSnack(-1)">الكل</button>${cats.map((c,i)=>`<button class="${snackFilter===c?'':'sec'}" onclick="filterSnack(${i})">${esc(c)}</button>`).join('')}</div>
-    ${cats.filter(c=>!snackFilter||c===snackFilter).map(c=>`<section class="category-group"><h2>${esc(c)} <button class="sec" onclick="removeCategory(${cats.indexOf(c)})">حذف القسم</button></h2><div class="grid">${db.products.filter(p=>(p.category||'أخرى')===c).map(p=>`<div class="card"><div class="snack-icon">${c.includes('مشروبات')?'☕':c==='حلويات'?'🍫':'▦'}</div><h3>${esc(p.name)}</h3><div class="card-head"><small>المخزون: ${esc(p.qty)}</small><b style="color:var(--emerald)">${money(p.price)}</b></div><div class="actions"><button onclick="sellSnack(${arg(p.id)})">بيع</button><button class="sec" onclick="restock(${arg(p.id)})">+ مخزون</button></div></div>`).join('')||'<small>لا توجد أصناف في هذا القسم</small>'}</div></section>`).join('')}`;
+    ${cats.filter(c=>!snackFilter||c===snackFilter).map(c=>`<section class="category-group"><h2>${esc(c)} ${isSupervisor()?`<button class="sec" onclick="removeCategory(${cats.indexOf(c)})">حذف القسم</button>`:''}</h2><div class="grid">${db.products.filter(p=>(p.category||'أخرى')===c).map(p=>`<div class="card"><div class="snack-icon">${c.includes('مشروبات')?'☕':c==='حلويات'?'🍫':'▦'}</div><h3>${esc(p.name)}</h3><div class="card-head"><small>المخزون: ${esc(p.qty)}</small><b style="color:var(--emerald)">${money(p.price)}</b></div><div class="actions"><button onclick="sellSnack(${arg(p.id)})">بيع</button><button class="sec" onclick="restock(${arg(p.id)})">+ مخزون</button></div></div>`).join('')||'<small>لا توجد أصناف في هذا القسم</small>'}</div></section>`).join('')}`;
   }
 
   if(page==='المباريات'){
-    h=`<div class="card">
+    h=`${isSupervisor()?`<div class="card">
         <h2>إضافة مباراة أو بطولة</h2>
         <div class="line">
           <input id="en" placeholder="الفريقان / البطولة">
@@ -958,7 +963,7 @@ function render(){
           <input id="eq" type="number" placeholder="عدد المقاعد">
           <button onclick="eventAdd()">إضافة</button>
         </div>
-      </div>
+      </div>`:''}
       <div class="grid">
         ${db.events.map(e=>`<div class="card">
           <div class="card-head">
@@ -986,8 +991,8 @@ function render(){
               <button class="ok" onclick="openShift()">فتح الوردية</button>
             </div>`}
       </div>
-      <h2>سجل الورديات السابقة</h2>
-      ${db.shifts.slice().reverse().map(s=>`<div class="list-item"><span><b>${esc(s.name)}</b> (${esc(s.type)})</span><small>${date(s.start)} — ${date(s.end)}</small></div>`).join('')||'<small>لا توجد ورديات مسجلة بعد</small>'}`;
+      ${isSupervisor()?`<h2>سجل الورديات السابقة</h2>
+      ${db.shifts.slice().reverse().map(s=>`<div class="list-item"><span><b>${esc(s.name)}</b> (${esc(s.type)})</span><small>${date(s.start)} — ${date(s.end)}</small></div>`).join('')||'<small>لا توجد ورديات مسجلة بعد</small>'}`:''}`;
   }
 
   if(page==='التقارير'){
@@ -1014,11 +1019,11 @@ function render(){
   tick();
 }
 
-function rate(k,v){if(v===''||Number(v)<0)delete db.rates[k];else db.rates[k]=Number(v);save()}
-function addTable(){let n=Number($('num').value),type=$('typ').value;if(!Number.isInteger(n)||n<1||db.tables.some(t=>t.type===type&&t.n===n))return alert('رقم غير صالح أو مكرر');db.tables.push({id:uid(),type,n,status:'فارغة'});save();render()}
-function delTable(id){let t=db.tables.find(t=>t.id===id);if(t.session)return alert('الطاولة قيد اللعب');if(confirm('حذف الطاولة؟')){db.tables=db.tables.filter(t=>t.id!==id);save();render()}}
-function addDur(){let n=Number($('dur').value);if(n>0&&Number.isInteger(n)&&!db.dur.includes(n)){db.dur.push(n);db.dur.sort((a,b)=>a-b);save();render()}}
-function delDur(n){db.dur=db.dur.filter(x=>x!==n);save();render()}
+function rate(k,v){if(!isSupervisor())return;if(v===''||Number(v)<0)delete db.rates[k];else db.rates[k]=Number(v);save()}
+function addTable(){if(!isSupervisor())return;let n=Number($('num').value),type=$('typ').value;if(!Number.isInteger(n)||n<1||db.tables.some(t=>t.type===type&&t.n===n))return alert('رقم غير صالح أو مكرر');db.tables.push({id:uid(),type,n,status:'فارغة'});save();render()}
+function delTable(id){if(!isSupervisor())return;let t=db.tables.find(t=>t.id===id);if(t.session)return alert('الطاولة قيد اللعب');if(confirm('حذف الطاولة؟')){db.tables=db.tables.filter(t=>t.id!==id);save();render()}}
+function addDur(){if(!isSupervisor())return;let n=Number($('dur').value);if(n>0&&Number.isInteger(n)&&!db.dur.includes(n)){db.dur.push(n);db.dur.sort((a,b)=>a-b);save();render()}}
+function delDur(n){if(!isSupervisor())return;db.dur=db.dur.filter(x=>x!==n);save();render()}
 function statusTable(id){modal(`<h2>تغيير حالة الطاولة</h2><div class="actions">${['فارغة','محجوزة','صيانة','مشغولة'].map(s=>`<button class="sec" onclick="setStatus(${arg(id)},'${s}')">${s}</button>`).join('')}</div>`)}
 function setStatus(id,s){db.tables.find(t=>t.id===id).status=s;save();dlg.close();render()}
 
@@ -1133,11 +1138,11 @@ function settle(id,play,mins){
   delete t.session;t.status='فارغة';save();dlg.close();render();
 }
 
-function snackCats(){return [...new Set([...db.categories,...db.products.map(p=>p.category||'أخرى')])]} function filterSnack(i){snackFilter=snackCats()[i]||'';render()} function addCategory(){let c=$('newcat').value.trim();if(c&&!snackCats().includes(c)){db.categories.push(c);save();render()}} function removeCategory(i){let c=snackCats()[i];if(c==='أخرى'||db.products.some(p=>(p.category||'أخرى')===c))return alert('لا يمكن حذف قسم يحتوي على أصناف أو القسم الافتراضي');if(confirm('حذف القسم؟')){db.categories=db.categories.filter(x=>x!==c);snackFilter='';save();render()}} function product(){let name=$('pn').value.trim(),cost=Number($('pc').value),price=Number($('pp').value),qty=Number($('pq').value);if(!name||[cost,price,qty].some(n=>n<0)||!Number.isInteger(qty))return alert('بيانات غير صالحة');db.products.push({id:uid(),name,cost,price,qty,category:$('pcat').value});save();render()}
+function snackCats(){return [...new Set([...db.categories,...db.products.map(p=>p.category||'أخرى')])]} function filterSnack(i){snackFilter=snackCats()[i]||'';render()} function addCategory(){if(!isSupervisor())return;let c=$('newcat').value.trim();if(c&&!snackCats().includes(c)){db.categories.push(c);save();render()}} function removeCategory(i){if(!isSupervisor())return;let c=snackCats()[i];if(c==='أخرى'||db.products.some(p=>(p.category||'أخرى')===c))return alert('لا يمكن حذف قسم يحتوي على أصناف أو القسم الافتراضي');if(confirm('حذف القسم؟')){db.categories=db.categories.filter(x=>x!==c);snackFilter='';save();render()}} function product(){if(!isSupervisor())return;let name=$('pn').value.trim(),cost=Number($('pc').value),price=Number($('pp').value),qty=Number($('pq').value);if(!name||[cost,price,qty].some(n=>n<0)||!Number.isInteger(qty))return alert('بيانات غير صالحة');db.products.push({id:uid(),name,cost,price,qty,category:$('pcat').value});save();render()}
 function restock(id){let p=db.products.find(p=>p.id===id),n=Number(prompt('الكمية المضافة:'));if(Number.isInteger(n)&&n>0){p.qty+=n;save();render()}}
 function sellSnack(id,table){if(!requireShift())return;let p=db.products.find(p=>p.id===id),n=Number(prompt('الكمية:',1));if(!Number.isInteger(n)||n<1||n>p.qty)return alert('كمية غير متاحة');p.qty-=n;let x={name:p.name,qty:n,total:p.price*n,cost:p.cost*n};if(table)db.tables.find(t=>t.id===table).session.snacks.push(x);else record('سناك',x.total,x.name,{qty:n,cost:x.cost});save();if(dlg.open)dlg.close();render()}
 function addSnack(id){modal('<h2>إضافة سناك للفاتورة</h2>'+(db.products.map(p=>`<div class="list-item"><span>${esc(p.name)} (${esc(p.qty)}) — <b>${money(p.price)}</b></span><button onclick="sellSnack(${arg(p.id)},${arg(id)})">إضافة</button></div>`).join('')||'<small>لا توجد منتجات مضافة</small>'))}
-function eventAdd(){let name=$('en').value.trim(),time=$('et').value,price=Number($('ep').value),cap=Number($('eq').value);if(!name||!time||price<0||!Number.isInteger(cap)||cap<1)return alert('أكمل البيانات');db.events.push({id:uid(),name,time,price,cap,sold:0});save();render()}
+function eventAdd(){if(!isSupervisor())return;let name=$('en').value.trim(),time=$('et').value,price=Number($('ep').value),cap=Number($('eq').value);if(!name||!time||price<0||!Number.isInteger(cap)||cap<1)return alert('أكمل البيانات');db.events.push({id:uid(),name,time,price,cap,sold:0});save();render()}
 function ticket(id){if(!requireShift())return;let e=db.events.find(e=>e.id===id),n=Number(prompt('عدد التذاكر:',1));if(!Number.isInteger(n)||n<1||n>e.cap-e.sold)return alert('عدد غير متاح');if(!confirm('تحصيل '+money(n*e.price)+'؟'))return;e.sold+=n;record('تذاكر',n*e.price,e.name,{qty:n});save();render()}
 function openShift(){let name=$('emp').value.trim();if(!name)return alert('أدخل اسم الموظف');db.shift={name,type:$('sh').value,start:Date.now()};save();render()}
 function closeShift(){if(db.tables.some(t=>t.session))return alert('أنهِ الجلسات النشطة قبل إغلاق الوردية');db.shifts.push({...db.shift,end:Date.now()});db.shift=null;save();render()}
@@ -1145,7 +1150,7 @@ function iso(t){let d=new Date(t);return `${d.getFullYear()}-${String(d.getMonth
 function filtered(){let f=$('from')?.value,to=$('to')?.value;return db.sales.filter(s=>(!f||iso(s.time)>=f)&&(!to||iso(s.time)<=to))}
 function today(){$('from').value=$('to').value=iso(Date.now());report()}
 
-function report(){
+function report(){if(!isSupervisor())return;
   let a=filtered(),sum=k=>a.filter(s=>!k||s.kind===k).reduce((n,s)=>n+s.total,0),groups=Object.create(null);
   for(let s of a.filter(s=>s.kind==='لعب'))groups[s.details]=(groups[s.details]||0)+s.minutes;
   let month=iso(Date.now()).slice(0,7),prev=new Date();prev.setDate(1);prev.setMonth(prev.getMonth()-1);
@@ -1163,15 +1168,15 @@ function report(){
     <div class="card scroll">
       <table>
         <tr><th>التاريخ</th><th>النوع</th><th>التفاصيل</th><th>الموظف</th><th>الوردية</th><th>المبلغ</th></tr>
-        ${a.slice().reverse().map(s=>`<tr><td>${date(s.time)}</td><td>${s.kind}</td><td>${esc(s.details)}</td><td>${esc(s.employee)}</td><td>${esc(s.shift)}</td><td><b>${money(s.total)}</b></td></tr>`).join('')}
+        ${a.slice().reverse().map(s=>`<tr><td>${date(s.time)}</td><td>${esc(s.kind)}</td><td>${esc(s.details)}</td><td>${esc(s.employee)}</td><td>${esc(s.shift)}</td><td><b>${money(s.total)}</b></td></tr>`).join('')}
       </table>
     </div>`;
 }
 
 function download(name,data,type){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
-function exportCSV(){let rows=[['التاريخ','النوع','التفاصيل','الموظف','الوردية','المبلغ','الدقائق','اللاعبون','الكمية','التكلفة','بداية اللعب','نهاية اللعب'],...filtered().map(s=>[date(s.time),s.kind,s.details,s.employee,s.shift,s.total,s.minutes,s.players,s.qty,s.cost,s.start?date(s.start):'',s.end?date(s.end):''])];download('XO-report.csv','\ufeff'+rows.map(r=>r.map(v=>'"'+String(v??'').replace(/^[=+@-]/,"'$&").replace(/"/g,'""')+'"').join(',')).join('\r\n'),'text/csv;charset=utf-8')}
-async function restoreBackup(input){const baseRevision=revision;try{const x=JSON.parse(await input.files[0].text());if(!['tables','dur','products','events','sales','shifts'].every(k=>Array.isArray(x[k]))||!x.rates||typeof x.rates!=='object')throw Error();if(!confirm('سيتم استبدال البيانات الحالية بالنسخة المستوردة. هل تريد المتابعة؟'))return;if(pending || revision!==baseRevision)return alert('تغيّرت البيانات أثناء فتح الملف. أعد محاولة الاستيراد.');backup();db=normalizeState(x);save();render()}catch{alert('ملف النسخة غير صالح')}}
-function backup(){download('XO-backup.json',JSON.stringify(db),'application/json')}
+function exportCSV(){if(!isSupervisor())return;let rows=[['التاريخ','النوع','التفاصيل','الموظف','الوردية','المبلغ','الدقائق','اللاعبون','الكمية','التكلفة','بداية اللعب','نهاية اللعب'],...filtered().map(s=>[date(s.time),s.kind,s.details,s.employee,s.shift,s.total,s.minutes,s.players,s.qty,s.cost,s.start?date(s.start):'',s.end?date(s.end):''])];download('XO-report.csv','\ufeff'+rows.map(r=>r.map(v=>'"'+String(v??'').replace(/^[=+@-]/,"'$&").replace(/"/g,'""')+'"').join(',')).join('\r\n'),'text/csv;charset=utf-8')}
+async function restoreBackup(input){if(!isSupervisor())return;const baseRevision=revision;try{const x=JSON.parse(await input.files[0].text());if(!['tables','dur','products','events','sales','shifts'].every(k=>Array.isArray(x[k]))||!x.rates||typeof x.rates!=='object')throw Error();if(!confirm('سيتم استبدال البيانات الحالية بالنسخة المستوردة. هل تريد المتابعة؟'))return;if(pending || revision!==baseRevision)return alert('تغيّرت البيانات أثناء فتح الملف. أعد محاولة الاستيراد.');backup();db=normalizeState(x);save();render()}catch{alert('ملف النسخة غير صالح')}}
+function backup(){if(!isSupervisor())return;download('XO-backup.json',JSON.stringify(db),'application/json')}
 const cloud = window.supabase?.createClient('https://qxskkxgszsgugjzhmcvy.supabase.co', "sb_publishable_4op6N8_ZVWiKCfptptOLsw_WQ7Du8l8", {
   auth: { storageKey: 'xo-v5-auth', detectSessionInUrl: false }
 });
@@ -1180,7 +1185,7 @@ const legacyState = (() => {
 })();
 const expiredSessions = new Set();
 let member, connection, revision = -1, pending, sending = false, channel, refreshSequence = 0;
-const pendingKey = () => 'xo-v5-pending:' + member.user_id;
+const pendingKey = () => 'xo-v5-scoped-pending:' + member.user_id;
 
 function feedback(message, error = false) {
   $('sync-status').textContent = message;
@@ -1216,8 +1221,9 @@ function acceptState(row) {
 async function refreshState() {
   if (!member || pending) return;
   const request = ++refreshSequence;
-  const {data, error} = await cloud.from('xo_state').select('payload,revision').eq('id','main').maybeSingle();
+  const {data, error} = await readShared();
   if (request !== refreshSequence || !member || pending) return;
+  if (error?.code === '42501') return signOut();
   if (error) return feedback('تعذّر الاتصال بالسحابة. سنعيد المحاولة.', true);
   if (!data) {
     const profile = await cloud.from('xo_members').select('user_id').eq('user_id',member.user_id).maybeSingle();
@@ -1255,7 +1261,7 @@ async function sendPending() {
     const {data, error} = await cloud.rpc('xo_save', {expected: draft.expected, next_payload: draft.payload});
     if (error) throw error;
     if (!data) {
-      const current = await cloud.from('xo_state').select('payload,revision').eq('id','main').maybeSingle();
+      const current = await readShared();
       if (current.error) throw current.error;
       if (!current.data) throw new Error('Shared state unavailable');
       const canonical = value => Array.isArray(value) ? '[' + value.map(canonical).join(',') + ']'
@@ -1263,16 +1269,22 @@ async function sendPending() {
           ? '{' + Object.keys(value).sort().map(key => JSON.stringify(key) + ':' + canonical(value[key])).join(',') + '}'
           : JSON.stringify(value);
       if (canonical(current.data.payload) !== canonical(draft.payload)) {
-        const archive = await cloud.from('xo_imports').insert({payload: draft.payload});
-        if (archive.error) throw archive.error;
+        if (isSupervisor()) {
+          const archive = await cloud.from('xo_imports').insert({payload: draft.payload});
+          if (archive.error) throw archive.error;
+        }
         $('conflict-backup').hidden = false;
         $('conflict-backup').onclick = () => download('XO-unsynced.json', JSON.stringify(draft.payload), 'application/json');
-        alert('حفظ جهاز آخر تعديلاً أولاً. عُرضت أحدث البيانات، وحُفظت نسخة من تعديلك للمراجعة. أعد العملية إذا لزم.');
+        alert('حفظ جهاز آخر تعديلاً أولاً. عُرضت أحدث البيانات، ويمكنك تنزيل نسخة من تعديلك للمراجعة. أعد العملية إذا لزم.');
       }
       acceptState(current.data);
     } else {
       const needsRender = $('workspace').hidden;
       db = normalizeState(draft.payload);
+      if (!isSupervisor()) {
+        db.shifts = [];
+        if (!db.shift) db.sales = [];
+      }
       revision = draft.expected + 1;
       $('workspace').hidden = false;
       $('initial-options').hidden = true;
@@ -1304,11 +1316,11 @@ async function connect(session) {
   $('login').hidden = true;
   $('account-bar').hidden = false;
   $('account-name').textContent = member.display_name;
-  $('legacy-backup').hidden = !legacyState;
-  $('legacy-backup').onclick = () => download('XO-legacy.json', JSON.stringify(legacyState), 'application/json');
+  $('legacy-backup').hidden = !isSupervisor() || !legacyState;
+  $('legacy-backup').onclick = () => {if(isSupervisor()) download('XO-legacy.json', JSON.stringify(legacyState), 'application/json');};
   try { pending = JSON.parse(localStorage.getItem(pendingKey())); } catch { pending = null; }
   channel = cloud.channel('xo-state').on('postgres_changes', {
-    event: '*', schema: 'public', table: 'xo_state', filter: 'id=eq.main'
+    event: '*', schema: 'public', table: 'xo_state_signal', filter: 'id=eq.main'
   }, () => void refreshState()).subscribe(status => {
     connection = status;
     void refreshState();
@@ -1316,6 +1328,7 @@ async function connect(session) {
   if (pending) await sendPending();
   else await refreshState();
 }
+
 
 async function signOut() {
   member = null;
