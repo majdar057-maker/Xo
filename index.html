@@ -715,6 +715,23 @@ body{isolation:isolate}.mesh-bg{display:block;z-index:-1;background:radial-gradi
   .xo-panel input { display: block; width: 100%; }
   .xo-account-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; padding: 10px 16px; }
   #login-error, #account-error { color: var(--crimson); }
+  #dlg.xo-receipt-dialog{width:min(94vw,560px)}
+  .xo-receipt-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:4px 0 16px}
+  .xo-receipt-head h2{margin:5px 0;font-size:clamp(20px,5vw,25px)}
+  .xo-receipt-tag{border-radius:999px;background:var(--gold-soft);color:var(--gold);padding:5px 11px;font-size:12px;white-space:nowrap}
+  .xo-receipt-block{border:1px solid var(--glass-border);border-radius:15px;margin-bottom:12px;overflow:hidden}
+  .xo-receipt-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 13px;overflow-wrap:anywhere}
+  .xo-receipt-row + .xo-receipt-row{border-top:1px solid var(--glass-border)}
+  .xo-receipt-row b,.xo-receipt-total b{white-space:nowrap;font-variant-numeric:tabular-nums}
+  .xo-receipt-label{padding:9px 13px 0;font-size:12px;color:var(--muted)}
+  .xo-receipt-total{padding:12px;margin:12px 0 14px;border:1px solid var(--gold);border-radius:16px;background:var(--gold-soft)}
+  .xo-receipt-total .xo-receipt-row{padding:8px 3px}
+  .xo-receipt-total .xo-receipt-end b{color:var(--gold);font-size:clamp(16px,5.1vw,24px)}
+  .xo-receipt-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .xo-receipt-actions .ok{grid-column:1/-1}
+  .xo-picker label{display:flex;flex-direction:column;gap:4px;margin:12px 0}
+  .xo-picker select,.xo-picker input{width:100%;min-width:0}
+  .xo-picker button[type=submit]{width:100%;margin-bottom:8px}
 </style>
 </head>
 <body>
@@ -809,7 +826,8 @@ let filterMode='ALL';
 const arg = value => esc(JSON.stringify(String(value)));
 function go(p){if(!member || $('workspace').hidden || pending || (restricted.has(p) && !isSupervisor()))return;page=p;render();if(p==='الحسابات')void listAccounts()}
 function setFilter(f){filterMode=f;render()}
-function modal(html){
+function modal(html, variant=''){
+  $('dlg').classList.toggle('xo-receipt-dialog',variant==='receipt');
   $('dlg').innerHTML=html+'<div class="line" style="margin-top:16px;justify-content:flex-end"><button class="sec" style="width:100%" onclick="dlg.close()">إغلاق</button></div>';
   if (!$('dlg').open) $('dlg').showModal();
 }
@@ -906,7 +924,7 @@ function render(){
         </div>
         ${s?`<div class="actions four">
                <button class="ok" onclick="finish(${arg(t.id)})">فاتورة</button>
-               <button class="sec" onclick="addSnack(${arg(t.id)})">+ طلب الطاولة</button>
+               <button class="sec" onclick="addSnack(${arg(t.id)})">سناك</button>
                ${s.billing?.mode==='match'? `<button class="sec" onclick="editMatches(${arg(t.id)})">المباريات: ${esc(s.matches)}</button>` : s.end ? `<button class="sec" onclick="extend(${arg(t.id)})">تمديد</button>` : ""}
                <button class="swap" onclick="switchModal(${arg(t.id)})">نقل</button>
              </div>`
@@ -1035,8 +1053,8 @@ const deviceName=t=>t==='CAFE'?'كافيه':t;
 const getTable=id=>db.tables.find(t=>t.id===id);
 const profiles=()=>Array.isArray(db.rates.__customers)?db.rates.__customers:[];
 const validPrice=v=>typeof v==='number' && Number.isFinite(v) && v>=0 && v<=1e9;
-const cafeCosts={chair:'كرسي إضافي',hospitality:'ضيافة'};
-const enabledRates=Object.fromEntries([['CAFE-2-open','ساعة الكافيه'],['CAFE-2-match','مباراة الكافيه'],...['PS4','PS5'].flatMap(c=>[2,3,4].map(n=>[c+'-'+n+'-match',c+' / '+n+' لاعبين / المباراة'])),['service-chair','الكرسي الإضافي'],['service-hospitality','الضيافة']]);
+const cafeCosts={chair:'كرسي إضافي'};
+const enabledRates=Object.fromEntries([['CAFE-2-open','ساعة الكافيه'],['CAFE-2-match','مباراة الكافيه'],...['PS4','PS5'].flatMap(c=>[2,3,4].map(n=>[c+'-'+n+'-match',c+' / '+n+' لاعبين / المباراة'])),['service-chair','الكرسي الإضافي']]);
 function cafeSetup(){
  return `<div class="card"><h2>أسعار الكافيه والمباريات</h2><div class="grid">${Object.entries(enabledRates).map(([k,v])=>`<label class="list-item">${esc(v)}<input type="number" min="0" max="1000000000" step="1" value="${esc(db.rates[k]??'')}" onchange="rate(${arg(k)},this.value)"></label>`).join('')}</div></div>
  <div class="card"><h2>أسعار خاصة للزبائن</h2><small>المشرف وحده يعدّلها. اختر اسم الزبون عند فتح الجلسة؛ السعر الحالي يبقى محفوظًا عليها حتى بعد تعديل القائمة.</small>
@@ -1216,14 +1234,22 @@ function invoice(s,now=Date.now()){
 function finish(id){
  const t=getTable(id),s=t?.session;
  if(!s||!requireShift())return;
- const {mins,play,total}=invoice(s);
- modal(`<h2>فاتورة ${esc(deviceName(t.type))} — طاولة ${esc(t.n)}</h2>
-    ${s.customerLabel?`<p>الزبون: ${esc(s.customerLabel)}</p>`:''}
-    <div class="list-item"><span>${s.billing?.mode==='match'?`المباريات (${esc(s.matches)})`:`الوقت (${mins} دقيقة)`}</span><b>${money(play)}</b></div>
-    ${s.snacks.map(x=>`<div class="list-item"><span>${esc(x.name)} × ${esc(x.qty)}</span><b>${money(x.total)}</b></div>`).join('')}
-    <div class="list-item" style="border-color:var(--gold)"><span>الإجمالي الكلي</span><b style="color:var(--gold);font-size:18px">${money(total)}</b></div>
-    <p style="margin:10px 0;color:var(--muted)">المدفوع مسبقاً: ${money(s.paid)} | <b>${total>=s.paid?'المتبقي للتحصيل':'الباقي للزبون'}: ${money(Math.abs(total-s.paid))}</b></p>
-    <div class="actions"><button class="sec" onclick="addSnack(${arg(id)})">+ طلب الطاولة</button><button class="ok" onclick="settle(${arg(id)},${arg(s.id??s.start)})">تأكيد التحصيل وإنهاء الجلسة</button></div>`);
+ const {mins,play,total}=invoice(s),paid=s.paid??0;
+ const row=(label,amount)=>`<div class="xo-receipt-row"><span>${label}</span><b>${money(amount)}</b></div>`;
+ const lines=items=>items.map(x=>row(`${esc(x.name)} × ${esc(x.qty)}`,x.total)).join('');
+ const snacks=s.snacks.filter(x=>!x.service),extras=s.snacks.filter(x=>x.service);
+ modal(`<div class="xo-receipt-head"><div><small>فاتورة الجلسة</small><h2>${esc(deviceName(t.type))} · طاولة ${esc(t.n)}</h2>
+   ${s.customerLabel?`<small>الزبون: ${esc(s.customerLabel)}</small>`:''}</div><span class="xo-receipt-tag">${s.billing?.mode==='match'?'حسب المباراة':'حسب الوقت'}</span></div>
+   <div class="xo-receipt-block"><div class="xo-receipt-label">اللعب</div>
+     ${row(s.billing?.mode==='match'?`المباريات (${esc(s.matches)})`:`الوقت (${mins} دقيقة)`,play)}</div>
+   ${snacks.length?`<div class="xo-receipt-block"><div class="xo-receipt-label">السناكات</div>${lines(snacks)}</div>`:''}
+   ${extras.length?`<div class="xo-receipt-block"><div class="xo-receipt-label">الإضافات</div>${lines(extras)}</div>`:''}
+   <div class="xo-receipt-total">${row('الإجمالي الكلي',total)}${row('المدفوع مسبقاً',paid)}
+     <div class="xo-receipt-row xo-receipt-end"><span>${total>=paid?'المتبقي للتحصيل':'الباقي للزبون'}</span><b>${money(Math.abs(total-paid))}</b></div>
+   </div>
+   <div class="xo-receipt-actions"><button class="sec" onclick="addSnack(${arg(id)})">سناك</button>
+     <button class="sec" onclick="addService(${arg(id)},'chair')">+ كرسي</button>
+     <button class="ok" onclick="settle(${arg(id)},${arg(s.id??s.start)})">تأكيد التحصيل وإنهاء الجلسة</button></div>`,'receipt');
 }
 function settle(id,sessionKey){
  const t=getTable(id),s=t?.session;
@@ -1249,11 +1275,11 @@ function restock(id){
  if(!p||v===null)return;const n=Number(v);
  if(Number.isInteger(n)&&n>0&&n<=100000){p.qty+=n;save();render();}
 }
-function sellSnack(id,table){
+function sellSnack(id,table,qty,sessionKey){
  if(!requireShift())return;
  const p=db.products.find(p=>p.id===id),t=table?getTable(table):null;
- if(!p||(table&&!t?.session))return alert('الصنف أو الجلسة لم يعد متاحًا');
- const val=prompt('الكمية:',1);if(val===null)return;
+ if(!p||(table&&(!t?.session||String(t.session.id??t.session.start)!==sessionKey)))return alert('الصنف أو الجلسة لم يعد متاحًا');
+ const val=table?qty:prompt('الكمية:',1);if(val===null)return;
  const n=Number(val);
  if(!Number.isInteger(n)||n<1||n>p.qty)return alert('كمية غير متاحة');
  const x={name:p.name,qty:n,total:p.price*n,cost:p.cost*n,productId:p.id};
@@ -1263,7 +1289,7 @@ function sellSnack(id,table){
  if(dlg.open)dlg.close();save();render();
 }
 function addService(id,key){
- const t=getTable(id),name=cafeCosts[key],unit=db.rates['service-'+key]??(key==='hospitality'?0:null);
+ const t=getTable(id),name=cafeCosts[key],unit=db.rates['service-'+key];
  if(!t?.session||!name||!requireShift())return;
  if(!validPrice(unit))return alert('المشرف لازم يحدد سعر الخدمة أولاً');
  const val=prompt('عدد '+name+':',1);if(val===null)return;const n=Number(val);
@@ -1272,10 +1298,31 @@ function addService(id,key){
  if(dlg.open)dlg.close();save();render();
 }
 function addSnack(id){
- const t=getTable(id);
- if(!t?.session||!requireShift())return;
- modal(`<h2>إضافة على حساب طاولة ${esc(t.n)}</h2><p><small>كل الإضافات بتنحسب مع فاتورة الطاولة.</small></p><div class="actions"><button class="sec" onclick="addService(${arg(id)},'chair')">+ كرسي</button><button class="sec" onclick="addService(${arg(id)},'hospitality')">+ ضيافة</button><button class="sec" onclick="finish(${arg(id)})">مراجعة الفاتورة</button></div>`+
-  (db.products.map(p=>`<div class="list-item"><span>${esc(p.name)} (${esc(p.qty)}) — <b>${money(p.price)}</b></span><button ${p.qty>0?'':'disabled'} onclick="sellSnack(${arg(p.id)},${arg(id)})">إضافة</button></div>`).join('')||'<small>لا توجد أصناف في القائمة بعد.</small>'));
+ const t=getTable(id),session=t?.session;
+ if(!session||!requireShift())return;
+ const options=snackCats().map(cat=>{
+   const items=db.products.filter(p=>(p.category||'أخرى')===cat);
+   return items.length?`<optgroup label="${esc(cat)}">${items.map(p=>`<option value="${esc(p.id)}" ${p.qty>0?'':'disabled'}>${esc(p.name)} · ${money(p.price)}${p.qty>0?'':' · نفد'}</option>`).join('')}</optgroup>`:'';
+ }).join('');
+ const available=db.products.some(p=>p.qty>0);
+ modal(`<h2>سناك · طاولة ${esc(t.n)}</h2><p><small>اختر الصنف والكمية. السعر بينضاف عالفاتورة بدون ما يوقف وقت الجلسة.</small></p>
+   ${options?`<form class="xo-picker" onsubmit="event.preventDefault();sellSnack($('tableSnackProduct').value,${arg(id)},$('tableSnackQty').value,${arg(session.id??session.start)})">
+    <label>الصنف<select id="tableSnackProduct" required onchange="updateTableSnack(true)"><option value="">اختر صنفًا</option>${options}</select></label>
+    <label>الكمية<input id="tableSnackQty" type="number" inputmode="numeric" min="1" step="1" value="1" required disabled oninput="updateTableSnack()"></label>
+    <p id="tableSnackTotal" class="xo-receipt-row" aria-live="polite">${available?'':'السناكات غير متوفرة حاليًا.'}</p>
+    <button id="tableSnackSubmit" type="submit" class="ok" disabled>إضافة للفاتورة</button>
+   </form>`:'<p>لا توجد أصناف في القائمة بعد.</p>'}
+   <div class="actions"><button class="sec" onclick="finish(${arg(id)})">مراجعة الفاتورة</button><button class="sec" onclick="addService(${arg(id)},'chair')">+ كرسي</button></div>`);
+}
+function updateTableSnack(reset=false){
+ const qty=$('tableSnackQty'),p=db.products.find(x=>x.id===$('tableSnackProduct').value);
+ const available=!!p&&p.qty>0;
+ qty.disabled=!available;
+ if(reset)qty.value='1';
+ if(available)qty.max=p.qty;else qty.removeAttribute('max');
+ const n=Number(qty.value),ok=available&&Number.isInteger(n)&&n>=1&&n<=p.qty;
+ $('tableSnackSubmit').disabled=!ok;
+ $('tableSnackTotal').textContent=ok?'سعر الإضافة: '+money(p.price*n):available?'الكمية المتوفرة: '+p.qty:'';
 }
 
 function eventAdd(){if(!isSupervisor())return;let name=$('en').value.trim(),time=$('et').value,price=Number($('ep').value),cap=Number($('eq').value);if(!name||!time||price<0||!Number.isInteger(cap)||cap<1)return alert('أكمل البيانات');db.events.push({id:uid(),name,time,price,cap,sold:0});save();render()}
