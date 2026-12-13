@@ -762,6 +762,7 @@ body{isolation:isolate}.mesh-bg{display:block;z-index:-1;background:radial-gradi
   <button id="start-cloud" style="margin-top:12px"></button>
 </section>
 <div id="workspace" hidden>
+<aside id="expalerts" aria-live="polite" style="padding:0 12px"></aside>
 <main id="main"></main>
 <nav class="bottom-dock" id="nav"></nav>
 </div>
@@ -791,7 +792,7 @@ let db = {
   shift:null
 };
 
-const defaultCategories = ['مشروبات باردة','مشروبات ساخنة','شيبس','حلويات','أخرى'];
+const defaultCategories = ['مشروبات باردة','مشروبات ساخنة','شيبس','حلويات','أراكيل','دخان','أخرى'];
 function normalizeState(state) {
   return {...state, categories: Array.isArray(state.categories) ? state.categories.filter(c=>typeof c==='string') : [...defaultCategories]};
 }
@@ -810,9 +811,10 @@ function go(p){if(!member || $('workspace').hidden || pending || (restricted.has
 function setFilter(f){filterMode=f;render()}
 function modal(html){
   $('dlg').innerHTML=html+'<div class="line" style="margin-top:16px;justify-content:flex-end"><button class="sec" style="width:100%" onclick="dlg.close()">إغلاق</button></div>';
-  $('dlg').showModal();
+  if (!$('dlg').open) $('dlg').showModal();
 }
 function requireShift(){
+  if(pending)return false;
   if(!db.shift){alert('افتح وردية أولاً');go('الورديات');return false}
   return true;
 }
@@ -858,6 +860,7 @@ function render(){
     const shownTables = db.tables.filter(t=>{
       if(filterMode==='PS5') return t.type==='PS5';
       if(filterMode==='PS4') return t.type==='PS4';
+      if(filterMode==='CAFE') return t.type==='CAFE';
       if(filterMode==='BUSY') return !!t.session;
       if(filterMode==='FREE') return !t.session&&t.status==='فارغة';
       return true;
@@ -869,7 +872,7 @@ function render(){
         <div class="stat-tile"><div class="val" style="color:var(--crimson)">${busyCount}</div><div class="lbl">قيد التشغيل</div></div>
       </div>
       <div class="filter-bar">
-        ${[['ALL','الكل'],['PS5','أجهزة PS5'],['PS4','أجهزة PS4'],['BUSY','قيد اللعب'],['FREE','المتاحة']].map(([k,lbl])=>
+        ${[['ALL','الكل'],['PS5','أجهزة PS5'],['PS4','أجهزة PS4'],['CAFE','الكافيه'],['BUSY','قيد اللعب'],['FREE','المتاحة']].map(([k,lbl])=>
           `<button class="chip-filter ${filterMode===k?'active':''}" onclick="setFilter('${k}')">${lbl}</button>`
         ).join('')}
       </div>
@@ -879,12 +882,12 @@ function render(){
       const cardCls=`card ${t.type.toLowerCase()} ${s?(isExp?'is-expired':'is-busy'):''}`;
       const stCls=s?(isExp?'expired':'busy'):t.status==='فارغة'?'free':t.status==='صيانة'?'maintenance':'reserved';
       const stTxt=s?(isExp?'انتهى الوقت':'قيد اللعب'):esc(t.status);
-      const meta=s?`${esc(s.players)} لاعبين • ${s.end?'مؤقت':'مفتوح'}`:'جاهزة للعب';
+      const meta=s?`${s.billing?.mode==='match'?'حسب المباراة':s.end?'مؤقت':'مفتوح'}${t.type==='CAFE'?'':(' • '+esc(s.players)+' لاعبين')}${s.customerLabel?' • '+esc(s.customerLabel):''}`:'جاهزة';
       const subTxt=s?(s.end?'المتبقي':'المنقضي'):'00:00';
       const isOpenMode=s&&!s.end;
       return `<div class="${esc(cardCls)}" id="card${esc(t.id)}" style="animation-delay:${idx*0.05}s">
         <div class="card-head">
-          <span class="device-badge">${esc(t.type)}</span>
+          <span class="device-badge">${esc(deviceName(t.type))}</span>
           <span class="state-badge ${stCls}" id="st${esc(t.id)}">${stTxt}</span>
         </div>
         <div class="table-row-info">
@@ -903,8 +906,8 @@ function render(){
         </div>
         ${s?`<div class="actions four">
                <button class="ok" onclick="finish(${arg(t.id)})">فاتورة</button>
-               <button class="sec" onclick="addSnack(${arg(t.id)})">+ سناك</button>
-               <button class="sec" onclick="extend(${arg(t.id)})">تمديد</button>
+               <button class="sec" onclick="addSnack(${arg(t.id)})">+ طلب الطاولة</button>
+               ${s.billing?.mode==='match'? `<button class="sec" onclick="editMatches(${arg(t.id)})">المباريات: ${esc(s.matches)}</button>` : s.end ? `<button class="sec" onclick="extend(${arg(t.id)})">تمديد</button>` : ""}
                <button class="swap" onclick="switchModal(${arg(t.id)})">نقل</button>
              </div>`
            :`<div class="actions">
@@ -919,12 +922,12 @@ function render(){
     h=`<div class="card">
         <h2>إدارة الطاولات</h2>
         <div class="line">
-          <select id="typ"><option>PS5</option><option>PS4</option></select>
+          <select id="typ"><option>PS5</option><option>PS4</option><option value="CAFE">كافيه</option></select>
           <input id="num" type="number" placeholder="رقم الطاولة">
           <button onclick="addTable()">إضافة طاولة</button>
         </div>
         <div class="grid" style="margin-top:12px">
-          ${db.tables.map(t=>`<div class="list-item"><span><b>${esc(t.type)}</b> — طاولة ${esc(t.n)}</span><button class="sec" onclick="delTable(${arg(t.id)})">حذف</button></div>`).join('')}
+          ${db.tables.map(t=>`<div class="list-item"><span><b>${esc(deviceName(t.type))}</b> — طاولة ${esc(t.n)}</span><button class="sec" onclick="delTable(${arg(t.id)})">حذف</button></div>`).join('')}
         </div>
       </div>
       <div class="card">
@@ -942,15 +945,15 @@ function render(){
             ${['PS5','PS4'].flatMap(c=>[2,3,4].map(n=>`<tr><td><b>${c}</b> (${n} لاعبين)</td>${[...db.dur,'open'].map(d=>`<td><input style="width:110px" type="number" min="0" value="${esc(db.rates[c+'-'+n+'-'+d]??'')}" onchange="rate(${arg(c+'-'+n+'-'+d)},this.value)"></td>`).join('')}</tr>`)).join('')}
           </table>
         </div>
-      </div>`;
+      </div>${cafeSetup()}`;
   }
 
   if(page==='السناكات'){
     const cats=[...new Set([...db.categories,...db.products.map(p=>p.category||'أخرى')])];
-    h=`<div class="hero-new"><div><small>XO / SNACK BAR</small><h2>المخزون والمبيعات</h2><small>إدارة الأصناف حسب القسم</small></div><strong>${db.products.length} صنف</strong></div>
+    h=`<div class="hero-new"><div><small>XO / SNACK BAR</small><h2>الكافيه والمخزون</h2><small>بيع سفري من هنا، وطلبات الجلسة من الطاولة.</small></div><strong>${db.products.length} صنف</strong></div>
     ${isSupervisor()?`<div class="card"><h2>إضافة صنف</h2><div class="line"><input id="pn" placeholder="اسم المنتج"><select id="pcat">${cats.map(c=>`<option>${esc(c)}</option>`).join('')}</select><input id="pc" type="number" placeholder="سعر الشراء"><input id="pp" type="number" placeholder="سعر البيع"><input id="pq" type="number" placeholder="الكمية"><button onclick="product()">إضافة</button></div><div class="line"><input id="newcat" placeholder="اسم قسم جديد"><button class="sec" onclick="addCategory()">+ قسم</button></div></div>`: ''}
     <div class="category-strip"><button class="${!snackFilter?'':'sec'}" onclick="filterSnack(-1)">الكل</button>${cats.map((c,i)=>`<button class="${snackFilter===c?'':'sec'}" onclick="filterSnack(${i})">${esc(c)}</button>`).join('')}</div>
-    ${cats.filter(c=>!snackFilter||c===snackFilter).map(c=>`<section class="category-group"><h2>${esc(c)} ${isSupervisor()?`<button class="sec" onclick="removeCategory(${cats.indexOf(c)})">حذف القسم</button>`:''}</h2><div class="grid">${db.products.filter(p=>(p.category||'أخرى')===c).map(p=>`<div class="card"><div class="snack-icon">${c.includes('مشروبات')?'☕':c==='حلويات'?'🍫':'▦'}</div><h3>${esc(p.name)}</h3><div class="card-head"><small>المخزون: ${esc(p.qty)}</small><b style="color:var(--emerald)">${money(p.price)}</b></div><div class="actions"><button onclick="sellSnack(${arg(p.id)})">بيع</button><button class="sec" onclick="restock(${arg(p.id)})">+ مخزون</button></div></div>`).join('')||'<small>لا توجد أصناف في هذا القسم</small>'}</div></section>`).join('')}`;
+    ${cats.filter(c=>!snackFilter||c===snackFilter).map(c=>`<section class="category-group"><h2>${esc(c)} ${isSupervisor()?`<button class="sec" onclick="removeCategory(${cats.indexOf(c)})">حذف القسم</button>`:''}</h2><div class="grid">${db.products.filter(p=>(p.category||'أخرى')===c).map(p=>`<div class="card"><div class="snack-icon">${c.includes('مشروبات')?'☕':c==='حلويات'?'🍫':'▦'}</div><h3>${esc(p.name)}</h3><div class="card-head"><small>المخزون: ${esc(p.qty)}</small><b style="color:var(--emerald)">${money(p.price)}</b></div><div class="actions"><button onclick="sellSnack(${arg(p.id)})">بيع سفري</button>${isSupervisor()?`<button class="sec" onclick="restock(${arg(p.id)})">+ مخزون</button>`:""}${isSupervisor()?`<button class="danger" onclick="deleteProduct(${arg(p.id)})">حذف الصنف</button>`:''}</div></div>`).join('')||'<small>لا توجد أصناف في هذا القسم</small>'}</div></section>`).join('')}`;
   }
 
   if(page==='المباريات'){
@@ -1019,7 +1022,7 @@ function render(){
   tick();
 }
 
-function rate(k,v){if(!isSupervisor())return;if(v===''||Number(v)<0)delete db.rates[k];else db.rates[k]=Number(v);save()}
+function rate(k,v){if(!isSupervisor()||pending||k==='__customers')return;if(v==='')delete db.rates[k];else if(!validPrice(Number(v)))return alert('السعر غير صالح');else db.rates[k]=Number(v);save()}
 function addTable(){if(!isSupervisor())return;let n=Number($('num').value),type=$('typ').value;if(!Number.isInteger(n)||n<1||db.tables.some(t=>t.type===type&&t.n===n))return alert('رقم غير صالح أو مكرر');db.tables.push({id:uid(),type,n,status:'فارغة'});save();render()}
 function delTable(id){if(!isSupervisor())return;let t=db.tables.find(t=>t.id===id);if(t.session)return alert('الطاولة قيد اللعب');if(confirm('حذف الطاولة؟')){db.tables=db.tables.filter(t=>t.id!==id);save();render()}}
 function addDur(){if(!isSupervisor())return;let n=Number($('dur').value);if(n>0&&Number.isInteger(n)&&!db.dur.includes(n)){db.dur.push(n);db.dur.sort((a,b)=>a-b);save();render()}}
@@ -1027,37 +1030,101 @@ function delDur(n){if(!isSupervisor())return;db.dur=db.dur.filter(x=>x!==n);save
 function statusTable(id){modal(`<h2>تغيير حالة الطاولة</h2><div class="actions">${['فارغة','محجوزة','صيانة','مشغولة'].map(s=>`<button class="sec" onclick="setStatus(${arg(id)},'${s}')">${s}</button>`).join('')}</div>`)}
 function setStatus(id,s){db.tables.find(t=>t.id===id).status=s;save();dlg.close();render()}
 
-function start(id){
-  if(db.tables.find(t=>t.id===id)?.status==='صيانة')return alert('الطاولة في الصيانة');
-  if(!requireShift())return;
-  modal(`<h2>بدء جلسة جديدة</h2>
-    <label>عدد اللاعبين</label>
-    <select id="players"><option value="2">ثنائي (2)</option><option value="3">ثلاثي (3)</option><option value="4">رباعي (4)</option></select>
-    <label>المدة</label>
-    <select id="duration">${db.dur.map(d=>`<option value="${esc(d)}">${esc(d)} دقيقة</option>`).join('')}<option value="open">وقت مفتوح</option><option value="custom">مدة مخصصة</option></select>
-    <label>المدة المخصصة بالدقائق (اختياري)</label>
-    <input id="custom" type="number" placeholder="مثال: 45">
-    <label>مدفوع مسبقاً (ل.س)</label>
-    <input id="paid" type="number" value="0">
-    <button style="width:100%;margin-top:10px" class="ok" onclick="begin(${arg(id)})">تشغيل الطاولة</button>`);
-}
 
+const deviceName=t=>t==='CAFE'?'كافيه':t;
+const getTable=id=>db.tables.find(t=>t.id===id);
+const profiles=()=>Array.isArray(db.rates.__customers)?db.rates.__customers:[];
+const validPrice=v=>typeof v==='number' && Number.isFinite(v) && v>=0 && v<=1e9;
+const cafeCosts={chair:'كرسي إضافي',hospitality:'ضيافة'};
+const enabledRates=Object.fromEntries([['CAFE-2-open','ساعة الكافيه'],['CAFE-2-match','مباراة الكافيه'],...['PS4','PS5'].flatMap(c=>[2,3,4].map(n=>[c+'-'+n+'-match',c+' / '+n+' لاعبين / المباراة'])),['service-chair','الكرسي الإضافي'],['service-hospitality','الضيافة']]);
+function cafeSetup(){
+ return `<div class="card"><h2>أسعار الكافيه والمباريات</h2><div class="grid">${Object.entries(enabledRates).map(([k,v])=>`<label class="list-item">${esc(v)}<input type="number" min="0" max="1000000000" step="1" value="${esc(db.rates[k]??'')}" onchange="rate(${arg(k)},this.value)"></label>`).join('')}</div></div>
+ <div class="card"><h2>أسعار خاصة للزبائن</h2><small>المشرف وحده يعدّلها. اختر اسم الزبون عند فتح الجلسة؛ السعر الحالي يبقى محفوظًا عليها حتى بعد تعديل القائمة.</small>
+ <button class="sec" onclick="customerForm()">إضافة زبون</button>
+ ${profiles().map(c=>`<div class="list-item"><span>${esc(c.name)} • ساعة: ${c.hour==null?'عادي':money(c.hour)} • مباراة: ${c.match==null?'عادي':money(c.match)}</span><div class="actions"><button class="sec" onclick="customerForm(${arg(c.id)})">تعديل</button><button class="danger" onclick="removeCustomer(${arg(c.id)})">حذف</button></div></div>`).join('')}</div>`;
+}
+function customerForm(id){
+ if(!isSupervisor()||pending)return;
+ const c=profiles().find(c=>c.id===id);
+ modal(`<h2>${c?'تعديل':'إضافة'} سعر خاص</h2><label>اسم مختصر للزبون</label><input id="customerName" maxlength="60" value="${esc(c?.name??'')}"><label>السعر الخاص للساعة (ل.س)</label><input id="customerHour" type="number" min="0" max="1000000000" step="1" value="${esc(c?.hour??'')}"><label>السعر الخاص للمباراة (ل.س)</label><input id="customerMatch" type="number" min="0" max="1000000000" step="1" value="${esc(c?.match??'')}"><small>اترك الخانة فارغة لاستخدام السعر العادي. ٠ تعني مجاني.</small><br><button class="ok" onclick="saveCustomer(${arg(id??'')})">حفظ</button>`);
+}
+function saveCustomer(id){
+ if(!isSupervisor()||pending)return;
+ const name=$('customerName').value.trim(),hour=$('customerHour').value===''?null:Number($('customerHour').value),match=$('customerMatch').value===''?null:Number($('customerMatch').value);
+ const list=profiles();
+ if(!name||name.length>60||(hour===null&&match===null)||[hour,match].some(v=>v!==null&&(!validPrice(v)||!Number.isInteger(v)))||list.some(c=>c.id!==id&&c.name.toLowerCase()===name.toLowerCase())||(!id&&list.length>=100))return alert('أدخل اسمًا غير مكرّر وسعرًا صالحًا على الأقل');
+ const row={id:id||uid(),name,hour,match};
+ db.rates.__customers=id?list.map(c=>c.id===id?row:c):[...list,row];
+ dlg.close();save();render();
+}
+function removeCustomer(id){
+ if(!isSupervisor()||pending||!confirm('حذف السعر الخاص من الجلسات الجديدة؟ لن تتغيّر الجلسات الحالية.'))return;
+ db.rates.__customers=profiles().filter(c=>c.id!==id);save();render();
+}
+function start(id){
+  const t=getTable(id);
+  if(!t||t.session)return;
+  if(t.status==='صيانة')return alert('الطاولة في الصيانة');
+  if(!requireShift())return;
+  modal(`<h2>بدء جلسة • ${esc(deviceName(t.type))} — طاولة ${esc(t.n)}</h2>
+    ${t.type==='CAFE'?'':`<label>عدد اللاعبين</label><select id="players" onchange="sessionOptions(${arg(id)})"><option value="2">ثنائي (2)</option><option value="3">ثلاثي (3)</option><option value="4">رباعي (4)</option></select>`}
+    <label>طريقة الحساب</label><select id="billingMode" onchange="sessionOptions(${arg(id)})"><option value="time">على الوقت</option><option value="match">على المباراة</option></select>
+    <div id="timedOptions"><label>المدة</label><select id="duration" onchange="sessionOptions(${arg(id)})">${db.dur.map(d=>`<option value="${esc(d)}">${esc(d)} دقيقة</option>`).join('')}<option value="open">وقت مفتوح</option><option value="custom">مدة مخصصة</option></select>
+    <label>المدة المخصصة بالدقائق</label><input id="custom" type="number" min="1" max="1440" placeholder="مثال: 45"></div>
+    <div id="matchOptions" hidden><label>عدد المباريات</label><input id="matchCount" type="number" min="1" max="250" value="1"></div>
+    <label>الزبون</label><select id="customer" onchange="sessionOptions(${arg(id)})"><option value="">السعر العادي</option>${profiles().map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('')}</select><p><small id="rateHint"></small></p>
+    <label>مدفوع مسبقاً (ل.س)</label><input id="paid" type="number" min="0" max="1000000000" value="0">
+    <button style="width:100%;margin-top:10px" class="ok" onclick="begin(${arg(id)})">تشغيل الطاولة</button>`);
+  sessionOptions(id);
+}
+function getSelection(t){
+ const device=t.type,players=Number($('players')?.value??2),mode=$('billingMode').value,d=$('duration').value, key=device+'-'+players+'-';
+ const customer=profiles().find(c=>c.id===$('customer').value);
+ const match=mode==='match',override=customer?.[match?'match':'hour'];
+ const hourly=match?null:validPrice(override)?override:db.rates[key+'open']??null;
+ const fixed=!match && !validPrice(override) && !['open','custom'].includes(d) && validPrice(db.rates[key+d]);
+ const unit=match?(validPrice(override)?override:db.rates[key+'match']??null):fixed?db.rates[key+d]:hourly;
+ return {device,players,mode,d,customer,billing:{mode,selection:match?'match':d,plan:match?'match':fixed?'fixed':'hour',device,profile:customer?.id??null,hourly,unit,baseMinutes:match||d==='open'?null:d==='custom'?Number($('custom').value):Number(d)}};
+}
+function sessionOptions(id){
+ const t=getTable(id);
+ if(!t||!$('billingMode'))return;
+ const {billing:b,d}=getSelection(t);
+ $('timedOptions').hidden=b.mode==='match';$('matchOptions').hidden=b.mode!=='match';
+ $('custom').previousElementSibling.hidden=d!=='custom';$('custom').hidden=d!=='custom';
+ $('rateHint').textContent=validPrice(b.unit)?money(b.unit)+(b.plan==='match'?' للمباراة':b.plan==='hour'?' للساعة':' للمدة المحدّدة'):'لا يوجد سعر معتمد لهذه الطريقة';
+}
 function begin(id){
-  let t=db.tables.find(t=>t.id===id),n=Number($('players').value),d=$('duration').value,custom=d==='custom',minutes=custom?Number($('custom').value):Number(d),r=db.rates[t.type+'-'+n+'-'+(custom?'open':d)];
-  if(r===undefined||(!(d==='open')&&!(minutes>0)))return alert('حدد سعراً ومدة صالحة في الإعدادات أولاً');
-  let now=Date.now();
-  t.session={start:now,end:d==='open'?null:now+minutes*60000,totalMs:d==='open'?null:minutes*60000,players:n,rate:r,fixed:d==='open'?null:custom?r*minutes/60:r,paid:Math.max(0,Number($('paid').value)||0),snacks:[],shift:db.shift.type,employee:db.shift.name};
-  save();dlg.close();render();
+ const t=getTable(id);
+ if(!t||t.session||t.status==='صيانة'||!requireShift())return;
+ const {players,d,customer,billing}=getSelection(t),n=billing.baseMinutes,now=Date.now(),match=billing.mode==='match',count=match?Number($('matchCount').value):null,paid=Number($('paid').value);
+ if(!validPrice(billing.unit)||(!match&&d!=='open'&&(!Number.isInteger(n)||n<1||n>1440))||(match&&(!Number.isInteger(count)||count<1||count>250))||!validPrice(paid))return alert('حدد سعراً ومدة أو عدد مباريات صالحاً ومدفوعاً صحيحاً');
+ const ms=n===null?null:n*60000;
+ t.session={id:uid(),start:now,end:ms===null?null:now+ms,totalMs:ms,players,
+   rate:billing.unit,fixed:match?count*billing.unit:ms===null?null:billing.plan==='fixed'?billing.unit:billing.unit*n/60,
+   billing, customerLabel:customer?.name??null, matches:count,paid,snacks:[],shift:db.shift.type,employee:db.shift.name};
+ t.status='مشغولة';
+ dlg.close();save();render();
+}
+function editMatches(id){
+ const t=getTable(id),s=t?.session;
+ if(!requireShift()||s?.billing?.mode!=='match')return;
+ const answer=prompt('عدد المباريات المحسوبة:',s.matches);
+ if(answer===null)return;
+ const n=Number(answer);
+ if(!Number.isInteger(n)||n<1||n>250)return alert('عدد المباريات غير صالح');
+ s.matches=n;s.fixed=n*s.billing.unit;dlg.close();save();render();
 }
 
 function switchModal(fromId){
   const fromT = db.tables.find(t=>t.id===fromId);
-  const avail = db.tables.filter(t=>t.id!==fromId && !t.session);
+  if(!fromT?.session||pending)return;
+  const avail = db.tables.filter(t=>t.id!==fromId && !t.session && t.status!=='صيانة' && (!fromT.session.billing||t.type===fromT.type));
   if(!avail.length) return alert('لا توجد طاولات فارغة متاحة حالياً للنقل');
   modal(`<h2>نقل الجلسة من ${esc(fromT.type)} — طاولة ${esc(fromT.n)}</h2>
     <p style="color:var(--muted);font-size:13px;margin-bottom:12px">اختر الطاولة الفارغة لنقل الوقت والسناكات واللاعبين إليها:</p>
     ${avail.map(t=>`<div class="list-item">
-      <span><b>${esc(t.type)}</b> — طاولة ${esc(t.n)} <small>(${esc(t.status)})</small></span>
+      <span><b>${esc(deviceName(t.type))}</b> — طاولة ${esc(t.n)} <small>(${esc(t.status)})</small></span>
       <button class="swap" onclick="doSwitch(${arg(fromId)},${arg(t.id)})">نقل هنا</button>
     </div>`).join('')}`);
 }
@@ -1065,7 +1132,7 @@ function switchModal(fromId){
 function doSwitch(fromId, toId){
   const fromT = db.tables.find(t=>t.id===fromId);
   const toT = db.tables.find(t=>t.id===toId);
-  if(!fromT || !toT || !fromT.session || toT.session) return;
+  if(pending || !fromT || !toT || !fromT.session || toT.session || toT.status==='صيانة' || (fromT.session.billing && toT.type!==fromT.type)) return;
   toT.session = fromT.session;
   toT.status = 'مشغولة';
   delete fromT.session;
@@ -1075,73 +1142,142 @@ function doSwitch(fromId, toId){
   render();
 }
 
+
+let alarmContext, alarmList='', alarmOwner;
+function unlockAlarm(){
+ try{const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)return;alarmContext??=new Audio();if(alarmContext.state==='suspended')void alarmContext.resume().catch(()=>{});}catch{}
+}
+document.addEventListener('pointerdown',unlockAlarm,{passive:true});
+document.addEventListener('keydown',unlockAlarm,{passive:true});
+function ringEnd(){
+ if(alarmContext?.state!=='running')return;
+ for(let i=0;i<3;i++){const o=alarmContext.createOscillator(),g=alarmContext.createGain(),t=alarmContext.currentTime+i*.24;o.frequency.value=740+i*90;g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(.17,t+.024);g.gain.exponentialRampToValueAtTime(.001,t+.18);o.connect(g);g.connect(alarmContext.destination);o.start(t);o.stop(t+.19);}
+}
+function expiredDialog(id){
+ const t=getTable(id);
+ if(!t?.session?.end||pending||Date.now()<t.session.end)return;
+ modal(`<h2>انتهى وقت طاولة ${esc(t.n)} • ${esc(deviceName(t.type))}</h2><p>مدّد الجلسة أو راجع الفاتورة لتحصيلها وإغلاق الطاولة.</p><div class="actions"><button class="sec" onclick="extend(${arg(id)})">تمديد الجلسة</button><button class="ok" onclick="finish(${arg(id)})">إنهاء الجلسة</button></div>`);
+}
 function tick(){
-  for(let t of db.tables){
-    let s=t.session,el=$('tm'+t.id),pg=$('pg'+t.id),svg=$('svg'+t.id),sub=$('sub'+t.id);
-    if(!s||!el)continue;
-    let now=Date.now();
-    let ms=s.end?Math.max(0,s.end-now):now-s.start;
-    el.textContent=[Math.floor(ms/3600000),Math.floor(ms/60000)%60,Math.floor(ms/1000)%60].map(n=>String(n).padStart(2,'0')).join(':');
-
-    if(pg){
-      if(s.end){
-        let total = s.totalMs || (s.end - s.start) || 1;
-        let ratio = Math.min(1, Math.max(0, ms / total));
-        pg.style.strokeDashoffset = CIRC * (1 - ratio);
-      } else {
-        svg?.classList.add('is-open');
-        pg.style.strokeDashoffset = CIRC * 0.25;
-      }
-    }
-
-    if(s.end&&ms===0){
-      $('st'+t.id).textContent='انتهى الوقت';
-      $('st'+t.id).className='state-badge expired';
-      if(sub) sub.textContent='انتهت المدة';
-      $('card'+t.id)?.classList.add('is-expired');
-      const expiration = t.id + ':' + s.end;
-      if(!expiredSessions.has(expiration) && !dlg.open && !pending){expiredSessions.add(expiration);finish(t.id)}
-    }
-  }
+ if(!member||$('workspace').hidden){
+   alarmList='';alarmOwner=null;return;
+ }
+ if(alarmOwner!==member.user_id){expiredSessions.clear();alarmOwner=member.user_id;alarmList='';$('expalerts').replaceChildren();}
+ const now=Date.now(), expired=[];
+ for(const t of db.tables){
+   const s=t.session;if(!s)continue;
+   const el=$('tm'+t.id),pg=$('pg'+t.id),svg=$('svg'+t.id),sub=$('sub'+t.id),badge=$('st'+t.id);
+   const ms=s.end?Math.max(0,s.end-now):Math.max(0,now-s.start);
+   const isMatch=s.billing?.mode==='match';
+   if(el)el.textContent=isMatch?String(s.matches):[Math.floor(ms/3600000),Math.floor(ms/60000)%60,Math.floor(ms/1000)%60].map(n=>String(n).padStart(2,'0')).join(':');
+   if(sub&&isMatch)sub.textContent='عدد المباريات';
+   if(pg){
+     if(s.end)pg.style.strokeDashoffset=CIRC*(1-Math.min(1,ms/(s.totalMs||(s.end-s.start)||1)));
+     else{svg?.classList.add('is-open');pg.style.strokeDashoffset=CIRC*.25;}
+   }
+   if(s.end&&ms===0){
+     if(badge){badge.textContent='انتهى الوقت';badge.className='state-badge expired';}
+     if(sub)sub.textContent='انتهت المدة';
+     $('card'+t.id)?.classList.add('is-expired');
+     expired.push({t,key:t.id+':'+s.end});
+   }
+ }
+ const key=expired.map(x=>x.key).join('|');
+ if(key!==alarmList){
+   alarmList=key;
+   $('expalerts').innerHTML=expired.map(({t})=>`<div class="list-item" role="status"><b>انتهت مدة ${esc(deviceName(t.type))} • طاولة ${esc(t.n)}</b><div class="actions"><button class="sec" onclick="extend(${arg(t.id)})">تمديد</button><button class="ok" onclick="finish(${arg(t.id)})">إنهاء الجلسة</button></div></div>`).join('');
+ }
+ if(!pending){
+   const x=expired.find(({key})=>!expiredSessions.has(key));
+   if(x&&!dlg.open){expiredSessions.add(x.key);ringEnd();expiredDialog(x.t.id);}
+ }
 }
 setInterval(tick,1000);
-
 function extend(id){
-  let t=db.tables.find(t=>t.id===id),s=t.session;
-  if(!s.end)return alert('الجلسة مفتوحة بالفعل');
-  let n=Number(prompt('أدخل دقائق التمديد:'));
-  let r=db.rates[t.type+'-'+s.players+'-open'];
-  if(n>0&&r!==undefined){
-    s.end+=n*60000;
-    s.totalMs=(s.totalMs||(s.end-s.start))+n*60000;
-    s.fixed+=r*n/60;
-    s.alerted=false;
-    save();render();
-  }
-  else alert('حدد سعر الساعة المفتوحة في الإعدادات أولاً');
+ const t=getTable(id),s=t?.session;
+ if(!s||!requireShift())return;
+ if(!s.end)return alert('هذه الجلسة ليست محددة الوقت');
+ const val=prompt('أدخل دقائق التمديد:',30);
+ if(val===null)return;
+ const n=Number(val),r=s.billing?s.billing.hourly:db.rates[t.type+'-'+s.players+'-open'];
+ if(!Number.isInteger(n)||n<1||n>1440)return alert('أدخل عدد دقائق من ١ إلى ١٤٤٠');
+ if(!validPrice(r))return alert('المشرف لازم يحدد سعر الساعة المفتوحة أولاً؛ الجلسة الحالية ما تغيّرت.');
+ const originalEnd=s.end,originalTotal=s.totalMs??originalEnd-s.start;
+ s.end=Math.max(Date.now(),originalEnd)+n*60000;
+ s.totalMs=originalTotal+n*60000;s.fixed+=r*n/60;
+ if(dlg.open)dlg.close();save();render();
 }
-
+function invoice(s,now=Date.now()){
+ const elapsed=Math.max(1,Math.ceil((Math.min(now,s.end??now)-s.start)/60000));
+ const mins=s.billing&&s.end?Math.min(elapsed,Math.round(s.totalMs/60000)):elapsed;
+ const play=s.fixed??s.rate*mins/60,sn=s.snacks.reduce((a,b)=>a+b.total,0);
+ return {mins,play,total:play+sn};
+}
 function finish(id){
-  let t=db.tables.find(t=>t.id===id),s=t.session,mins=Math.max(1,Math.ceil((Math.min(Date.now(),s.end||Date.now())-s.start)/60000)),play=s.fixed??s.rate*mins/60,sn=s.snacks.reduce((a,b)=>a+b.total,0),total=play+sn;
-  modal(`<h2>فاتورة ${esc(t.type)} — طاولة ${esc(t.n)}</h2>
-    <div class="list-item"><span>اللعب (${mins} دقيقة)</span><b>${money(play)}</b></div>
+ const t=getTable(id),s=t?.session;
+ if(!s||!requireShift())return;
+ const {mins,play,total}=invoice(s);
+ modal(`<h2>فاتورة ${esc(deviceName(t.type))} — طاولة ${esc(t.n)}</h2>
+    ${s.customerLabel?`<p>الزبون: ${esc(s.customerLabel)}</p>`:''}
+    <div class="list-item"><span>${s.billing?.mode==='match'?`المباريات (${esc(s.matches)})`:`الوقت (${mins} دقيقة)`}</span><b>${money(play)}</b></div>
     ${s.snacks.map(x=>`<div class="list-item"><span>${esc(x.name)} × ${esc(x.qty)}</span><b>${money(x.total)}</b></div>`).join('')}
     <div class="list-item" style="border-color:var(--gold)"><span>الإجمالي الكلي</span><b style="color:var(--gold);font-size:18px">${money(total)}</b></div>
-    <p style="margin:10px 0;color:var(--muted)">المدفوع مسبقاً: ${money(s.paid)} | <b style="color:#fff">المتبقي للتحصيل: ${money(total-s.paid)}</b></p>
-    <button style="width:100%" class="ok" onclick="settle(${arg(id)},${Number(play)},${Number(mins)})">تأكيد التحصيل وإنهاء الجلسة</button>`);
+    <p style="margin:10px 0;color:var(--muted)">المدفوع مسبقاً: ${money(s.paid)} | <b>${total>=s.paid?'المتبقي للتحصيل':'الباقي للزبون'}: ${money(Math.abs(total-s.paid))}</b></p>
+    <div class="actions"><button class="sec" onclick="addSnack(${arg(id)})">+ طلب الطاولة</button><button class="ok" onclick="settle(${arg(id)},${arg(s.id??s.start)})">تأكيد التحصيل وإنهاء الجلسة</button></div>`);
+}
+function settle(id,sessionKey){
+ const t=getTable(id),s=t?.session;
+ if(!s||String(s.id??s.start)!==sessionKey||!requireShift())return;
+ const now=Date.now(),{play,mins}=invoice(s,now);
+ const table=deviceName(t.type)+' '+t.n;
+ record('لعب',play,table,{time:now,minutes:mins,players:s.players,start:s.start,end:now,shift:s.shift,employee:s.employee,
+  sessionId:s.id??null, table, customer:s.customerLabel??null,billingMode:s.billing?.mode??'time', matches:s.matches??null});
+ for(const x of s.snacks)record('سناك',x.total,x.name,{time:now,qty:x.qty,cost:x.cost,shift:s.shift,employee:s.employee,channel:'طاولة',table,sessionId:s.id??null,productId:x.productId??null,service:x.service??null});
+ delete t.session;t.status='فارغة';dlg.close();save();render();
 }
 
-function settle(id,play,mins){
-  let t=db.tables.find(t=>t.id===id),s=t.session;
-  record('لعب',play,t.type+' '+t.n,{minutes:mins,players:s.players,start:s.start,end:Date.now(),shift:s.shift,employee:s.employee});
-  for(let x of s.snacks)record('سناك',x.total,x.name,{qty:x.qty,cost:x.cost,shift:s.shift,employee:s.employee});
-  delete t.session;t.status='فارغة';save();dlg.close();render();
+function snackCats(){return [...new Set([...db.categories,...db.products.map(p=>p.category||'أخرى')])]} function filterSnack(i){snackFilter=snackCats()[i]||'';render()} function addCategory(){if(!isSupervisor()||pending)return;let c=$('newcat').value.trim();if(c&&c.length<=60&&!snackCats().includes(c)){db.categories.push(c);save();render()}} function removeCategory(i){if(!isSupervisor())return;let c=snackCats()[i];if(c==='أخرى'||db.products.some(p=>(p.category||'أخرى')===c))return alert('لا يمكن حذف قسم يحتوي على أصناف أو القسم الافتراضي');if(confirm('حذف القسم؟')){db.categories=db.categories.filter(x=>x!==c);snackFilter='';save();render()}} function product(){if(!isSupervisor())return;let name=$('pn').value.trim(),cost=Number($('pc').value),price=Number($('pp').value),qty=Number($('pq').value);if(!name||name.length>100||!validPrice(cost)||!validPrice(price)||!Number.isInteger(qty)||qty<0||qty>100000)return alert('بيانات غير صالحة');db.products.push({id:uid(),name,cost,price,qty,category:$('pcat').value});save();render()}
+
+function deleteProduct(id){
+ if(!isSupervisor()||pending||!db.products.some(p=>p.id===id))return;
+ if(!confirm('حذف الصنف من القائمة؟ الفواتير المسجلة وطلبات الطاولات الحالية تبقى محفوظة.'))return;
+ db.products=db.products.filter(p=>p.id!==id);save();render();
+}
+function restock(id){
+ if(!isSupervisor()||pending)return;
+ const p=db.products.find(p=>p.id===id),v=prompt('الكمية المضافة:');
+ if(!p||v===null)return;const n=Number(v);
+ if(Number.isInteger(n)&&n>0&&n<=100000){p.qty+=n;save();render();}
+}
+function sellSnack(id,table){
+ if(!requireShift())return;
+ const p=db.products.find(p=>p.id===id),t=table?getTable(table):null;
+ if(!p||(table&&!t?.session))return alert('الصنف أو الجلسة لم يعد متاحًا');
+ const val=prompt('الكمية:',1);if(val===null)return;
+ const n=Number(val);
+ if(!Number.isInteger(n)||n<1||n>p.qty)return alert('كمية غير متاحة');
+ const x={name:p.name,qty:n,total:p.price*n,cost:p.cost*n,productId:p.id};
+ if(!table&&!confirm('تحصيل بيع سفري: '+money(x.total)+'؟'))return;
+ p.qty-=n;
+ if(table)t.session.snacks.push(x);else record('سناك',x.total,x.name,{qty:n,cost:x.cost,channel:'سفري',productId:p.id});
+ if(dlg.open)dlg.close();save();render();
+}
+function addService(id,key){
+ const t=getTable(id),name=cafeCosts[key],unit=db.rates['service-'+key]??(key==='hospitality'?0:null);
+ if(!t?.session||!name||!requireShift())return;
+ if(!validPrice(unit))return alert('المشرف لازم يحدد سعر الخدمة أولاً');
+ const val=prompt('عدد '+name+':',1);if(val===null)return;const n=Number(val);
+ if(!Number.isInteger(n)||n<1||n>250)return alert('كمية غير صالحة');
+ t.session.snacks.push({name,qty:n,total:n*unit,cost:0,service:key});
+ if(dlg.open)dlg.close();save();render();
+}
+function addSnack(id){
+ const t=getTable(id);
+ if(!t?.session||!requireShift())return;
+ modal(`<h2>إضافة على حساب طاولة ${esc(t.n)}</h2><p><small>كل الإضافات بتنحسب مع فاتورة الطاولة.</small></p><div class="actions"><button class="sec" onclick="addService(${arg(id)},'chair')">+ كرسي</button><button class="sec" onclick="addService(${arg(id)},'hospitality')">+ ضيافة</button><button class="sec" onclick="finish(${arg(id)})">مراجعة الفاتورة</button></div>`+
+  (db.products.map(p=>`<div class="list-item"><span>${esc(p.name)} (${esc(p.qty)}) — <b>${money(p.price)}</b></span><button ${p.qty>0?'':'disabled'} onclick="sellSnack(${arg(p.id)},${arg(id)})">إضافة</button></div>`).join('')||'<small>لا توجد أصناف في القائمة بعد.</small>'));
 }
 
-function snackCats(){return [...new Set([...db.categories,...db.products.map(p=>p.category||'أخرى')])]} function filterSnack(i){snackFilter=snackCats()[i]||'';render()} function addCategory(){if(!isSupervisor())return;let c=$('newcat').value.trim();if(c&&!snackCats().includes(c)){db.categories.push(c);save();render()}} function removeCategory(i){if(!isSupervisor())return;let c=snackCats()[i];if(c==='أخرى'||db.products.some(p=>(p.category||'أخرى')===c))return alert('لا يمكن حذف قسم يحتوي على أصناف أو القسم الافتراضي');if(confirm('حذف القسم؟')){db.categories=db.categories.filter(x=>x!==c);snackFilter='';save();render()}} function product(){if(!isSupervisor())return;let name=$('pn').value.trim(),cost=Number($('pc').value),price=Number($('pp').value),qty=Number($('pq').value);if(!name||[cost,price,qty].some(n=>n<0)||!Number.isInteger(qty))return alert('بيانات غير صالحة');db.products.push({id:uid(),name,cost,price,qty,category:$('pcat').value});save();render()}
-function restock(id){let p=db.products.find(p=>p.id===id),n=Number(prompt('الكمية المضافة:'));if(Number.isInteger(n)&&n>0){p.qty+=n;save();render()}}
-function sellSnack(id,table){if(!requireShift())return;let p=db.products.find(p=>p.id===id),n=Number(prompt('الكمية:',1));if(!Number.isInteger(n)||n<1||n>p.qty)return alert('كمية غير متاحة');p.qty-=n;let x={name:p.name,qty:n,total:p.price*n,cost:p.cost*n};if(table)db.tables.find(t=>t.id===table).session.snacks.push(x);else record('سناك',x.total,x.name,{qty:n,cost:x.cost});save();if(dlg.open)dlg.close();render()}
-function addSnack(id){modal('<h2>إضافة سناك للفاتورة</h2>'+(db.products.map(p=>`<div class="list-item"><span>${esc(p.name)} (${esc(p.qty)}) — <b>${money(p.price)}</b></span><button onclick="sellSnack(${arg(p.id)},${arg(id)})">إضافة</button></div>`).join('')||'<small>لا توجد منتجات مضافة</small>'))}
 function eventAdd(){if(!isSupervisor())return;let name=$('en').value.trim(),time=$('et').value,price=Number($('ep').value),cap=Number($('eq').value);if(!name||!time||price<0||!Number.isInteger(cap)||cap<1)return alert('أكمل البيانات');db.events.push({id:uid(),name,time,price,cap,sold:0});save();render()}
 function ticket(id){if(!requireShift())return;let e=db.events.find(e=>e.id===id),n=Number(prompt('عدد التذاكر:',1));if(!Number.isInteger(n)||n<1||n>e.cap-e.sold)return alert('عدد غير متاح');if(!confirm('تحصيل '+money(n*e.price)+'؟'))return;e.sold+=n;record('تذاكر',n*e.price,e.name,{qty:n});save();render()}
 function openShift(){let name=$('emp').value.trim();if(!name)return alert('أدخل اسم الموظف');db.shift={name,type:$('sh').value,start:Date.now()};save();render()}
@@ -1163,18 +1299,18 @@ function report(){if(!isSupervisor())return;
       <p>تغير الإيرادات الشهرية: <b>${last?((m(month)-last)/last*100).toFixed(1)+'%':'لا توجد مقارنة سابقة'}</b></p>
       <p style="margin:6px 0">صافي ربح السناكات: <b style="color:var(--emerald)">${money(sum('سناك')-a.filter(s=>s.kind==='سناك').reduce((n,s)=>n+(s.cost||0),0))}</b></p>
       <h3 style="margin-top:14px">ساعات تشغيل الطاولات</h3>
-      ${db.tables.map(t=>[t.type+' '+t.n,groups[t.type+' '+t.n]||0]).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="list-item"><span>${esc(k)}</span><b>${(v/60).toFixed(2)} ساعة</b></div>`).join('')}
+      ${db.tables.map(t=>[deviceName(t.type)+' '+t.n,groups[deviceName(t.type)+' '+t.n]||0]).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="list-item"><span>${esc(k)}</span><b>${(v/60).toFixed(2)} ساعة</b></div>`).join('')}
     </div>
     <div class="card scroll">
       <table>
-        <tr><th>التاريخ</th><th>النوع</th><th>التفاصيل</th><th>الموظف</th><th>الوردية</th><th>المبلغ</th></tr>
-        ${a.slice().reverse().map(s=>`<tr><td>${date(s.time)}</td><td>${esc(s.kind)}</td><td>${esc(s.details)}</td><td>${esc(s.employee)}</td><td>${esc(s.shift)}</td><td><b>${money(s.total)}</b></td></tr>`).join('')}
+        <tr><th>التاريخ</th><th>النوع</th><th>التفاصيل</th><th>طريقة البيع</th><th>الطاولة</th><th>الموظف</th><th>الوردية</th><th>المبلغ</th></tr>
+        ${a.slice().reverse().map(s=>`<tr><td>${date(s.time)}</td><td>${esc(s.kind)}</td><td>${esc(s.details)}</td><td>${esc(s.channel??(s.billingMode==='match'?'مباراة':s.billingMode==='time'?'وقت':'—'))}</td><td>${esc(s.table??'—')}</td><td>${esc(s.employee)}</td><td>${esc(s.shift)}</td><td><b>${money(s.total)}</b></td></tr>`).join('')}
       </table>
     </div>`;
 }
 
 function download(name,data,type){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
-function exportCSV(){if(!isSupervisor())return;let rows=[['التاريخ','النوع','التفاصيل','الموظف','الوردية','المبلغ','الدقائق','اللاعبون','الكمية','التكلفة','بداية اللعب','نهاية اللعب'],...filtered().map(s=>[date(s.time),s.kind,s.details,s.employee,s.shift,s.total,s.minutes,s.players,s.qty,s.cost,s.start?date(s.start):'',s.end?date(s.end):''])];download('XO-report.csv','\ufeff'+rows.map(r=>r.map(v=>'"'+String(v??'').replace(/^[=+@-]/,"'$&").replace(/"/g,'""')+'"').join(',')).join('\r\n'),'text/csv;charset=utf-8')}
+function exportCSV(){if(!isSupervisor())return;let rows=[['التاريخ','النوع','التفاصيل','الموظف','الوردية','المبلغ','الدقائق','اللاعبون','الكمية','التكلفة','بداية اللعب','نهاية اللعب','طريقة البيع','الطاولة','عدد المباريات','الزبون'],...filtered().map(s=>[date(s.time),s.kind,s.details,s.employee,s.shift,s.total,s.minutes,s.players,s.qty,s.cost,s.start?date(s.start):'',s.end?date(s.end):'',s.channel??s.billingMode,s.table,s.matches,s.customer])];download('XO-report.csv','\ufeff'+rows.map(r=>r.map(v=>'"'+String(v??'').replace(/^[=+@-]/,"'$&").replace(/"/g,'""')+'"').join(',')).join('\r\n'),'text/csv;charset=utf-8')}
 async function restoreBackup(input){if(!isSupervisor())return;const baseRevision=revision;try{const x=JSON.parse(await input.files[0].text());if(!['tables','dur','products','events','sales','shifts'].every(k=>Array.isArray(x[k]))||!x.rates||typeof x.rates!=='object')throw Error();if(!confirm('سيتم استبدال البيانات الحالية بالنسخة المستوردة. هل تريد المتابعة؟'))return;if(pending || revision!==baseRevision)return alert('تغيّرت البيانات أثناء فتح الملف. أعد محاولة الاستيراد.');backup();db=normalizeState(x);save();render()}catch{alert('ملف النسخة غير صالح')}}
 function backup(){if(!isSupervisor())return;download('XO-backup.json',JSON.stringify(db),'application/json')}
 const cloud = window.supabase?.createClient('https://qxskkxgszsgugjzhmcvy.supabase.co', "sb_publishable_4op6N8_ZVWiKCfptptOLsw_WQ7Du8l8", {
