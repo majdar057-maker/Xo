@@ -8,6 +8,21 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
 <style>
+@font-face {
+  font-family: 'XO Digits';
+  font-style: normal;
+  font-weight: 300 700;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/l/font?kit=V8mDoQDjQSkFtoMM3T6r8E7mDbNqBOMEJJYhJwgXKlI&skey=c04ef52a878abc32&v=v22) format('woff2');
+  unicode-range: U+30-39;
+}
+@font-face {
+ font-family:'XO Digits Fallback';
+ src:local('Arial'),local('Liberation Sans');
+ font-display:swap;
+ unicode-range:U+0030-0039;
+}
+
   :root {
     --bg: #07070c;
     --bg-elevated: #0e0e16;
@@ -39,7 +54,7 @@
   body {
     background-color: var(--bg);
     color: var(--text);
-    font-family: 'Tajawal', system-ui, -apple-system, sans-serif;
+    font-family: 'XO Digits','XO Digits Fallback', 'Tajawal', system-ui, -apple-system, sans-serif;
     font-size: 15px;
     line-height: 1.55;
     min-height: 100vh;
@@ -485,7 +500,7 @@
   }
 
   .timer-digits {
-    font-family: 'Courier New', Consolas, monospace;
+    font-family: 'XO Digits','XO Digits Fallback', 'Courier New', Consolas, monospace;
     font-size: 22px;
     font-weight: 900;
     direction: ltr;
@@ -517,7 +532,7 @@
   }
 
   button, input, select {
-    font-family: 'Tajawal', system-ui, sans-serif;
+    font-family: 'XO Digits','XO Digits Fallback', 'Tajawal', system-ui, sans-serif;
     font-size: 14px;
     border-radius: var(--radius-md);
     border: 1px solid var(--glass-border);
@@ -778,6 +793,9 @@ body{isolation:isolate}.mesh-bg{display:block;z-index:-1;background:radial-gradi
   .light #dlg{background:#fff;border-color:#e4dbe1}
   .light .card,.light .stat-tile,.light .bottom-dock{box-shadow:0 5px 24px #42163f10}
   @media(max-width:600px){.table-grid,[data-layout=tablet] .table-grid,[data-layout=laptop] .table-grid{grid-template-columns:minmax(0,1fr)}.table-tile .gauge-box{width:min(100%,194px)}.app-header .brand-text span{display:none}.app-header .shift-chip{display:none}.app-header .brand-text h1{font-size:12px}}
+  .timer-digits,.stat-tile .val,.xo-receipt-row b,.xo-touch-step output{font-variant-numeric:lining-nums tabular-nums}
+  .table-tile .timer-digits{font-weight:700;letter-spacing:.025em}
+  .stat-tile .val,.xo-touch-step output{font-weight:700}
 </style>
 </head>
 <body>
@@ -838,7 +856,7 @@ const $=id=>document.getElementById(id),
 money=n=>Math.round(n||0).toLocaleString('en-US')+' ل.س',
 esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),
 uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7),
-date=t=>new Date(t).toLocaleString('ar-SY'),
+date=t=>new Date(t).toLocaleString('ar-SY-u-nu-latn'),
 CIRC = 452.39; // 2 * PI * 72
 
 let db = {
@@ -1017,7 +1035,7 @@ function render(){
         <h2>إدارة الطاولات</h2>
         <div class="line">
           <select id="typ"><option>PS5</option><option>PS4</option><option value="CAFE">كافيه</option></select>
-          <input id="num" type="number" placeholder="رقم الطاولة">
+          <input id="num" type="number" lang="en" placeholder="رقم الطاولة">
           <button onclick="addTable()">إضافة طاولة</button>
         </div>
         <div class="grid" style="margin-top:12px">
@@ -1027,7 +1045,7 @@ function render(){
       <div class="card">
         <h2>المدد والأسعار (ل.س)</h2>
         <div class="line">
-          <input id="dur" type="number" placeholder="المدة بالدقائق">
+          <input id="dur" type="number" lang="en" placeholder="المدة بالدقائق">
           <button onclick="addDur()">إضافة مدة</button>
         </div>
         <div class="line">
@@ -1036,7 +1054,7 @@ function render(){
         <div class="scroll" style="margin-top:12px">
           <table>
             <tr><th>الجهاز / اللاعبين</th>${[...db.dur,'open'].map(d=>`<th>${d==='open'?'ساعة مفتوحة':esc(d)+' د'}</th>`).join('')}</tr>
-            ${['PS5','PS4'].flatMap(c=>[2,3,4].map(n=>`<tr><td><b>${c}</b> (${n} لاعبين)</td>${[...db.dur,'open'].map(d=>`<td><input style="width:110px" type="number" min="0" value="${esc(db.rates[c+'-'+n+'-'+d]??'')}" onchange="rate(${arg(c+'-'+n+'-'+d)},this.value)"></td>`).join('')}</tr>`)).join('')}
+            ${['PS5','PS4'].flatMap(c=>[2,3,4].map(n=>`<tr><td><b>${c}</b> (${n} لاعبين)</td>${[...db.dur,'open'].map(d=>`<td><input style="width:110px" type="number" lang="en" min="0" value="${esc(db.rates[c+'-'+n+'-'+d]??'')}" onchange="rate(${arg(c+'-'+n+'-'+d)},this.value)"></td>`).join('')}</tr>`)).join('')}
           </table>
         </div>
       </div>${cafeSetup()}`;
@@ -1045,7 +1063,7 @@ function render(){
   if(page==='السناكات'){
     const cats=[...new Set([...db.categories,...db.products.map(p=>p.category||'أخرى')])];
     h=`<div class="hero-new"><div><small>XO / SNACK BAR</small><h2>الكافيه والمخزون</h2><small>بيع سفري من هنا، وطلبات الجلسة من الطاولة.</small></div><strong>${db.products.length} صنف</strong></div>
-    ${isSupervisor()?`<div class="card"><h2>إضافة صنف</h2><div class="line"><input id="pn" placeholder="اسم المنتج"><select id="pcat">${cats.map(c=>`<option>${esc(c)}</option>`).join('')}</select><input id="pc" type="number" placeholder="سعر الشراء"><input id="pp" type="number" placeholder="سعر البيع"><input id="pq" type="number" placeholder="الكمية"><button onclick="product()">إضافة</button></div><div class="line"><input id="newcat" placeholder="اسم قسم جديد"><button class="sec" onclick="addCategory()">+ قسم</button></div></div>`: ''}
+    ${isSupervisor()?`<div class="card"><h2>إضافة صنف</h2><div class="line"><input id="pn" placeholder="اسم المنتج"><select id="pcat">${cats.map(c=>`<option>${esc(c)}</option>`).join('')}</select><input id="pc" type="number" lang="en" placeholder="سعر الشراء"><input id="pp" type="number" lang="en" placeholder="سعر البيع"><input id="pq" type="number" lang="en" placeholder="الكمية"><button onclick="product()">إضافة</button></div><div class="line"><input id="newcat" placeholder="اسم قسم جديد"><button class="sec" onclick="addCategory()">+ قسم</button></div></div>`: ''}
     <div class="category-strip"><button class="${!snackFilter?'':'sec'}" onclick="filterSnack(-1)">الكل</button>${cats.map((c,i)=>`<button class="${snackFilter===c?'':'sec'}" onclick="filterSnack(${i})">${esc(c)}</button>`).join('')}</div>
     ${cats.filter(c=>!snackFilter||c===snackFilter).map(c=>`<section class="category-group"><h2>${esc(c)} ${isSupervisor()?`<button class="sec" onclick="removeCategory(${cats.indexOf(c)})">حذف القسم</button>`:''}</h2><div class="grid">${db.products.filter(p=>(p.category||'أخرى')===c).map(p=>`<div class="card"><div class="snack-icon">${c.includes('مشروبات')?'☕':c==='حلويات'?'🍫':'▦'}</div><h3>${esc(p.name)}</h3><div class="card-head"><small>المخزون: ${esc(p.qty)}</small><b style="color:var(--emerald)">${money(p.price)}</b></div><div class="actions"><button onclick="sellSnack(${arg(p.id)})">بيع سفري</button>${isSupervisor()?`<button class="sec" onclick="restock(${arg(p.id)})">+ مخزون</button>`:""}${isSupervisor()?`<button class="danger" onclick="deleteProduct(${arg(p.id)})">حذف الصنف</button>`:''}</div></div>`).join('')||'<small>لا توجد أصناف في هذا القسم</small>'}</div></section>`).join('')}`;
   }
@@ -1055,9 +1073,9 @@ function render(){
         <h2>إضافة مباراة أو بطولة</h2>
         <div class="line">
           <input id="en" placeholder="الفريقان / البطولة">
-          <input id="et" type="datetime-local">
-          <input id="ep" type="number" placeholder="سعر التذكرة">
-          <input id="eq" type="number" placeholder="عدد المقاعد">
+          <input id="et" type="datetime-local" lang="en">
+          <input id="ep" type="number" lang="en" placeholder="سعر التذكرة">
+          <input id="eq" type="number" lang="en" placeholder="عدد المقاعد">
           <button onclick="eventAdd()">إضافة</button>
         </div>
       </div>`:''}
@@ -1096,8 +1114,8 @@ function render(){
     h=`<div class="card">
         <h2>التقارير والجرد المالي</h2>
         <div class="line">
-          <input id="from" type="date">
-          <input id="to" type="date">
+          <input id="from" type="date" lang="en">
+          <input id="to" type="date" lang="en">
           <button onclick="report()">عرض</button>
           <button class="sec" onclick="today()">ملخص اليوم</button>
           <button class="sec" onclick="exportCSV()">تصدير CSV</button>
@@ -1111,7 +1129,7 @@ function render(){
     if($('account-list'))return;
     h='<div class="card"><h2>حسابات XO</h2><p><small>حسابان ثابتان للموظفين وحساب مشرف مستقل. من «تعديل» فيك تغيّر اسم الدخول أو كلمة السر.</small></p><div id="account-list">جاري تحميل الحسابات…</div></div>';
   }
-  $('main').innerHTML=`<div class="view-stage"><div class="page-intro"><div><div class="eyebrow">XO / CONTROL CENTER</div><h2>${page}</h2><small>إدارة الصالة • ${new Date().toLocaleDateString('ar-SY')}</small></div></div>${h}</div>`;
+  $('main').innerHTML=`<div class="view-stage"><div class="page-intro"><div><div class="eyebrow">XO / CONTROL CENTER</div><h2>${page}</h2><small>إدارة الصالة • ${new Date().toLocaleDateString('ar-SY-u-nu-latn')}</small></div></div>${h}</div>`;
   if(page==='التقارير')report();
   tick();
 }
@@ -1132,7 +1150,7 @@ const validPrice=v=>typeof v==='number' && Number.isFinite(v) && v>=0 && v<=1e9;
 const cafeCosts={chair:'كرسي إضافي'};
 const enabledRates=Object.fromEntries([['CAFE-2-open','ساعة الكافيه'],['CAFE-2-match','مباراة الكافيه'],...['PS4','PS5'].flatMap(c=>[2,3,4].map(n=>[c+'-'+n+'-match',c+' / '+n+' لاعبين / المباراة'])),['service-chair','الكرسي الإضافي']]);
 function cafeSetup(){
- return `<div class="card"><h2>أسعار الكافيه والمباريات</h2><div class="grid">${Object.entries(enabledRates).map(([k,v])=>`<label class="list-item">${esc(v)}<input type="number" min="0" max="1000000000" step="1" value="${esc(db.rates[k]??'')}" onchange="rate(${arg(k)},this.value)"></label>`).join('')}</div></div>
+ return `<div class="card"><h2>أسعار الكافيه والمباريات</h2><div class="grid">${Object.entries(enabledRates).map(([k,v])=>`<label class="list-item">${esc(v)}<input type="number" lang="en" min="0" max="1000000000" step="1" value="${esc(db.rates[k]??'')}" onchange="rate(${arg(k)},this.value)"></label>`).join('')}</div></div>
  <div class="card"><h2>أسعار خاصة للزبائن</h2><small>المشرف وحده يعدّلها. اختر اسم الزبون عند فتح الجلسة؛ السعر الحالي يبقى محفوظًا عليها حتى بعد تعديل القائمة.</small>
  <button class="sec" onclick="customerForm()">إضافة زبون</button>
  ${profiles().map(c=>`<div class="list-item"><span>${esc(c.name)} • ساعة: ${c.hour==null?'عادي':money(c.hour)} • مباراة: ${c.match==null?'عادي':money(c.match)}</span><div class="actions"><button class="sec" onclick="customerForm(${arg(c.id)})">تعديل</button><button class="danger" onclick="removeCustomer(${arg(c.id)})">حذف</button></div></div>`).join('')}</div>`;
@@ -1140,7 +1158,7 @@ function cafeSetup(){
 function customerForm(id){
  if(!isSupervisor()||pending)return;
  const c=profiles().find(c=>c.id===id);
- modal(`<h2>${c?'تعديل':'إضافة'} سعر خاص</h2><label>اسم مختصر للزبون</label><input id="customerName" maxlength="60" value="${esc(c?.name??'')}"><label>السعر الخاص للساعة (ل.س)</label><input id="customerHour" type="number" min="0" max="1000000000" step="1" value="${esc(c?.hour??'')}"><label>السعر الخاص للمباراة (ل.س)</label><input id="customerMatch" type="number" min="0" max="1000000000" step="1" value="${esc(c?.match??'')}"><small>اترك الخانة فارغة لاستخدام السعر العادي. ٠ تعني مجاني.</small><br><button class="ok" onclick="saveCustomer(${arg(id??'')})">حفظ</button>`);
+ modal(`<h2>${c?'تعديل':'إضافة'} سعر خاص</h2><label>اسم مختصر للزبون</label><input id="customerName" maxlength="60" value="${esc(c?.name??'')}"><label>السعر الخاص للساعة (ل.س)</label><input id="customerHour" type="number" lang="en" min="0" max="1000000000" step="1" value="${esc(c?.hour??'')}"><label>السعر الخاص للمباراة (ل.س)</label><input id="customerMatch" type="number" lang="en" min="0" max="1000000000" step="1" value="${esc(c?.match??'')}"><small>اترك الخانة فارغة لاستخدام السعر العادي. 0 تعني مجاني.</small><br><button class="ok" onclick="saveCustomer(${arg(id??'')})">حفظ</button>`);
 }
 function saveCustomer(id){
  if(!isSupervisor()||pending)return;
@@ -1164,10 +1182,10 @@ function start(id){
     ${t.type==='CAFE'?'':`<label>عدد اللاعبين</label><select id="players" onchange="sessionOptions(${arg(id)})"><option value="2">ثنائي (2)</option><option value="3">ثلاثي (3)</option><option value="4">رباعي (4)</option></select>`}
     <label>طريقة الحساب</label><select id="billingMode" onchange="sessionOptions(${arg(id)})"><option value="time">على الوقت</option><option value="match">على المباراة</option></select>
     <div id="timedOptions"><label>المدة</label><select id="duration" onchange="sessionOptions(${arg(id)})">${db.dur.map(d=>`<option value="${esc(d)}">${esc(d)} دقيقة</option>`).join('')}<option value="open">وقت مفتوح</option><option value="custom">مدة مخصصة</option></select>
-    <label>المدة المخصصة بالدقائق</label><input id="custom" type="number" min="1" max="1440" placeholder="مثال: 45"></div>
-    <div id="matchOptions" hidden><label>عدد المباريات</label><input id="matchCount" type="number" min="1" max="250" value="1"></div>
+    <label>المدة المخصصة بالدقائق</label><input id="custom" type="number" lang="en" min="1" max="1440" placeholder="مثال: 45"></div>
+    <div id="matchOptions" hidden><label>عدد المباريات</label><input id="matchCount" type="number" lang="en" min="1" max="250" value="1"></div>
     <label>الزبون</label><select id="customer" onchange="sessionOptions(${arg(id)})"><option value="">السعر العادي</option>${profiles().map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('')}</select><p><small id="rateHint"></small></p>
-    <label>مدفوع مسبقاً (ل.س)</label><input id="paid" type="number" min="0" max="1000000000" value="0">
+    <label>مدفوع مسبقاً (ل.س)</label><input id="paid" type="number" lang="en" min="0" max="1000000000" value="0">
     <button style="width:100%;margin-top:10px" class="ok" onclick="begin(${arg(id)})">تشغيل الطاولة</button>`);
   sessionOptions(id);
 }
@@ -1294,7 +1312,7 @@ function extend(id){
  const val=prompt('أدخل دقائق التمديد:',30);
  if(val===null)return;
  const n=Number(val),r=s.billing?s.billing.hourly:db.rates[t.type+'-'+s.players+'-open'];
- if(!Number.isInteger(n)||n<1||n>1440)return alert('أدخل عدد دقائق من ١ إلى ١٤٤٠');
+ if(!Number.isInteger(n)||n<1||n>1440)return alert('أدخل عدد دقائق من 1 إلى 1440');
  if(!validPrice(r))return alert('المشرف لازم يحدد سعر الساعة المفتوحة أولاً؛ الجلسة الحالية ما تغيّرت.');
  const originalEnd=s.end,originalTotal=s.totalMs??originalEnd-s.start;
  s.end=Math.max(Date.now(),originalEnd)+n*60000;
@@ -1386,7 +1404,7 @@ function addSnack(id){
    ${groups?`<div class="xo-touch-catalog">${groups}</div>
    <div class="xo-touch-summary">
     <div class="xo-touch-step"><button id="tableSnackMinus" type="button" class="sec" aria-label="إنقاص الكمية" onclick="stepTableSnack(-1)" disabled>−</button>
-     <output id="tableSnackQty" aria-label="الكمية">٠</output>
+     <output id="tableSnackQty" aria-label="الكمية">0</output>
      <button id="tableSnackPlus" type="button" class="sec" aria-label="زيادة الكمية" onclick="stepTableSnack(1)" disabled>+</button></div>
     <p id="tableSnackTotal" aria-live="polite">${db.products.some(p=>p.qty>0)?'اختار صنفًا من القائمة.':'السناكات غير متوفرة حاليًا.'}</p>
     <button id="tableSnackSubmit" type="button" class="ok xo-touch-button" onclick="submitTableSnack()" disabled>إضافة للفاتورة</button>
