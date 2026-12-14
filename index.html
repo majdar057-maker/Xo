@@ -732,6 +732,52 @@ body{isolation:isolate}.mesh-bg{display:block;z-index:-1;background:radial-gradi
   .xo-picker label{display:flex;flex-direction:column;gap:4px;margin:12px 0}
   .xo-picker select,.xo-picker input{width:100%;min-width:0}
   .xo-picker button[type=submit]{width:100%;margin-bottom:8px}
+  /* XO lounge: device presets, day/night and touch-first counter controls */
+  body{color-scheme:dark;--xo-highlight:#926bff;--xo-surface:#201e2e;--xo-paper:#171723}
+  body.light{color-scheme:light;--xo-highlight:#6d41bd;--xo-surface:#f3eefb;--xo-paper:#fff}
+  .brand-emblem{background:linear-gradient(145deg,#fa3e67,#c31344 62%,#7f194f);box-shadow:0 6px 18px #d4265244}
+  .brand-emblem,.theme-toggle,.layout-toggle{flex-shrink:0}
+  .layout-toggle,.theme-toggle{font-size:12px;min-height:44px;padding:8px 11px;white-space:nowrap}
+  .light .theme-toggle,.light .layout-toggle,.light button.sec{background:var(--glass);color:var(--text)}
+  .layout-preset-list{display:grid;gap:8px;margin:14px 0}
+  .layout-preset-list button{display:flex;justify-content:space-between;align-items:center;text-align:right;min-height:54px;padding:10px 12px}
+  .layout-preset-list button[aria-pressed=true]{border-color:var(--gold);background:var(--gold-soft);color:var(--gold)}
+  .layout-preset-list small{font-size:11px;color:var(--muted)}
+  .table-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px}
+  [data-layout=mobile] main{max-width:570px}
+  [data-layout=mobile] .table-grid{grid-template-columns:minmax(0,1fr)}
+  [data-layout=tablet] main{max-width:1250px}
+  [data-layout=tablet] .table-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,263px),1fr))}
+  [data-layout=laptop] main{max-width:1540px}
+  [data-layout=laptop] .table-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr))}
+  .table-tile{--unit:var(--xo-highlight);padding:16px;min-width:0;background:linear-gradient(155deg,var(--xo-paper),var(--glass) 62%);border-top:2px solid var(--unit);transition:box-shadow .24s,border-color .24s;isolation:isolate}
+  .table-tile.ps4{--unit:#408be0}.table-tile.cafe{--unit:#19a479}
+  .table-tile.is-busy{border-top-color:var(--unit);box-shadow:0 10px 28px #17112628}
+  .table-tile .table-name{font-size:clamp(19px,2.4vw,25px)}
+  .table-tile .gauge-box{width:min(100%,206px);height:auto;aspect-ratio:1;margin:13px auto 16px}
+  .table-tile .gauge-core{inset:10%;background:radial-gradient(circle at 30% 18%,color-mix(in srgb,var(--unit) 21%,var(--xo-surface)),var(--xo-paper) 78%);border-color:color-mix(in srgb,var(--unit) 50%,var(--glass-border))}
+  .table-tile .gauge-track{stroke:color-mix(in srgb,var(--unit) 30%,var(--glass-border))}
+  .table-tile .gauge-fill{stroke:var(--unit);filter:none}
+  .table-tile .timer-digits,.light .table-tile.is-busy .timer-digits{font-size:clamp(22px,6.1vw,27px);color:var(--text)}
+  .table-tile .timer-caption{font-size:12px;color:var(--muted)}
+  .table-tile.is-expired .gauge-fill{stroke:var(--gold)}
+  .table-tile.is-expired .timer-digits,.light .table-tile.is-expired .timer-digits{color:var(--gold)}
+  .table-tile .actions button,.xo-touch-button{min-height:44px;font-size:13px;padding:8px}
+  .xo-touch-catalog{display:grid;gap:12px;margin:14px 0;max-height:36dvh;overflow:auto;overscroll-behavior:contain}
+  .xo-touch-catalog h3{margin:0 0 6px;font-size:13px;color:var(--muted)}
+  .xo-touch-products{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+  .xo-touch-products button{min-width:0;min-height:54px;text-align:right;white-space:normal;overflow-wrap:anywhere;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:3px}
+  .xo-touch-products button[aria-pressed=true]{border-color:var(--gold);background:var(--gold-soft);color:var(--gold)}
+  .xo-touch-products button:disabled{opacity:.55}
+  .xo-touch-products small{color:var(--muted)}
+  .xo-touch-summary{border:1px solid var(--glass-border);background:var(--xo-surface);border-radius:15px;padding:10px;margin-bottom:12px}
+  .xo-touch-step{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .xo-touch-step .sec{min-width:44px;min-height:44px;font-size:19px}
+  .xo-touch-step output{font-size:21px;font-weight:800;min-width:2ch;text-align:center}
+  #tableSnackSubmit{width:100%;margin-top:8px}
+  .light #dlg{background:#fff;border-color:#e4dbe1}
+  .light .card,.light .stat-tile,.light .bottom-dock{box-shadow:0 5px 24px #42163f10}
+  @media(max-width:600px){.table-grid,[data-layout=tablet] .table-grid,[data-layout=laptop] .table-grid{grid-template-columns:minmax(0,1fr)}.table-tile .gauge-box{width:min(100%,194px)}.app-header .brand-text span{display:none}.app-header .shift-chip{display:none}.app-header .brand-text h1{font-size:12px}}
 </style>
 </head>
 <body>
@@ -750,7 +796,7 @@ body{isolation:isolate}.mesh-bg{display:block;z-index:-1;background:radial-gradi
       <span>إدارة الصالة والمبيعات الذكية</span>
     </div>
   </div>
-  <button class="theme-toggle" onclick="toggleTheme()" aria-label="تبديل المظهر">◐</button><div id="shiftLabel" class="shift-chip" onclick="go('الورديات')">
+  <button id="theme-choice" class="theme-toggle" type="button" onclick="toggleTheme()" aria-label="الوضع النهاري">☀ نهاري</button><button id="layout-choice" class="sec layout-toggle" type="button" onclick="openLayoutPicker()" aria-label="اختيار وضع العرض">العرض</button><div id="shiftLabel" class="shift-chip" onclick="go('الورديات')">
     <span class="pulse-dot"></span>
     <span>لا توجد وردية</span>
   </div>
@@ -814,14 +860,44 @@ function normalizeState(state) {
   return {...state, categories: Array.isArray(state.categories) ? state.categories.filter(c=>typeof c==='string') : [...defaultCategories]};
 }
 db = normalizeState(db);
+const initialViewState=structuredClone(db);
 let snackFilter='';
 let page='الرئيسية';
 const isSupervisor = () => member?.role === 'supervisor';
 const restricted = new Set(['الإعدادات','التقارير','الحسابات']);
 const allowedPages = pages => pages.filter(p => !restricted.has(p) || isSupervisor());
 const readShared = () => cloud.rpc('xo_read');
-function toggleTheme(){document.body.classList.toggle('light');localStorage.setItem('xo-theme',document.body.classList.contains('light')?'light':'dark')}
-if(localStorage.getItem('xo-theme')==='light')document.body.classList.add('light');
+const layoutPresets={
+ auto:['تلقائي','حسب حجم الشاشة'],
+ tablet:['تابلت','بطاقات كبيرة وأزرار سهلة للمس'],
+ laptop:['لابتوب','مساحة أوسع لعرض الطاولات'],
+ mobile:['جوال','طاولة بكل سطر']
+};
+function readPreference(key){try{return localStorage.getItem(key)}catch{return null}}
+function savePreference(key,value){try{localStorage.setItem(key,value)}catch{}}
+function setTheme(mode){
+ const light=mode==='light';
+ document.body.classList.toggle('light',light);
+ $('theme-choice').textContent=light?'☾ ليلي':'☀ نهاري';
+ $('theme-choice').setAttribute('aria-label',light?'الوضع الليلي':'الوضع النهاري');
+}
+function toggleTheme(){
+ const next=document.body.classList.contains('light')?'dark':'light';
+ setTheme(next);savePreference('xo-theme',next);
+}
+function setLayout(mode,store=false){
+ const current=Object.hasOwn(layoutPresets,mode)?mode:'auto';
+ document.documentElement.dataset.layout=current;
+ $('layout-choice').textContent='العرض: '+layoutPresets[current][0];
+ if(store){savePreference('xo-layout',current);layoutAsked=true;dlg.close();}
+}
+function openLayoutPicker(){
+ const selected=document.documentElement.dataset.layout;
+ modal(`<h2>اختار عرض الكاشير</h2><p><small>الاختيار بينحفظ على هالجهاز، وفيك تغيّره بأي وقت.</small></p><div class="layout-preset-list">${Object.entries(layoutPresets).map(([k,[title,desc]])=>`<button class="sec" type="button" aria-pressed="${selected===k}" onclick="setLayout('${k}',true)"><b>${title}</b><small>${desc}</small></button>`).join('')}</div>`,'layout');
+}
+let layoutAsked=!!readPreference('xo-layout');
+setTheme(readPreference('xo-theme'));
+setLayout(readPreference('xo-layout'));
 let filterMode='ALL';
 const arg = value => esc(JSON.stringify(String(value)));
 function go(p){if(!member || $('workspace').hidden || pending || (restricted.has(p) && !isSupervisor()))return;page=p;render();if(p==='الحسابات')void listAccounts()}
@@ -894,10 +970,10 @@ function render(){
           `<button class="chip-filter ${filterMode===k?'active':''}" onclick="setFilter('${k}')">${lbl}</button>`
         ).join('')}
       </div>
-      <div class="grid">`+shownTables.map((t,idx)=>{
+      <div class="grid table-grid">`+shownTables.map((t,idx)=>{
       const s=t.session;
       const isExp=s&&s.end&&Date.now()>=s.end;
-      const cardCls=`card ${t.type.toLowerCase()} ${s?(isExp?'is-expired':'is-busy'):''}`;
+      const cardCls=`card table-tile ${t.type.toLowerCase()} ${s?(isExp?'is-expired':'is-busy'):''}`;
       const stCls=s?(isExp?'expired':'busy'):t.status==='فارغة'?'free':t.status==='صيانة'?'maintenance':'reserved';
       const stTxt=s?(isExp?'انتهى الوقت':'قيد اللعب'):esc(t.status);
       const meta=s?`${s.billing?.mode==='match'?'حسب المباراة':s.end?'مؤقت':'مفتوح'}${t.type==='CAFE'?'':(' • '+esc(s.players)+' لاعبين')}${s.customerLabel?' • '+esc(s.customerLabel):''}`:'جاهزة';
@@ -1297,32 +1373,50 @@ function addService(id,key){
  t.session.snacks.push({name,qty:n,total:n*unit,cost:0,service:key});
  if(dlg.open)dlg.close();save();render();
 }
+let tableSnackDraft=null;
 function addSnack(id){
  const t=getTable(id),session=t?.session;
  if(!session||!requireShift())return;
- const options=snackCats().map(cat=>{
+ tableSnackDraft={table:id,key:String(session.id??session.start),product:null,qty:0};
+ const groups=snackCats().map(cat=>{
    const items=db.products.filter(p=>(p.category||'أخرى')===cat);
-   return items.length?`<optgroup label="${esc(cat)}">${items.map(p=>`<option value="${esc(p.id)}" ${p.qty>0?'':'disabled'}>${esc(p.name)} · ${money(p.price)}${p.qty>0?'':' · نفد'}</option>`).join('')}</optgroup>`:'';
+   return items.length?`<section><h3>${esc(cat)}</h3><div class="xo-touch-products">${items.map(p=>`<button type="button" class="sec xo-touch-button" data-snack="${esc(p.id)}" aria-pressed="false" onclick="chooseTableSnack(${arg(p.id)})" ${p.qty>0?'':'disabled'}><b>${esc(p.name)}</b><small>${money(p.price)}${p.qty>0?'':' · نفد'}</small></button>`).join('')}</div></section>`:'';
  }).join('');
- const available=db.products.some(p=>p.qty>0);
- modal(`<h2>سناك · طاولة ${esc(t.n)}</h2><p><small>اختر الصنف والكمية. السعر بينضاف عالفاتورة بدون ما يوقف وقت الجلسة.</small></p>
-   ${options?`<form class="xo-picker" onsubmit="event.preventDefault();sellSnack($('tableSnackProduct').value,${arg(id)},$('tableSnackQty').value,${arg(session.id??session.start)})">
-    <label>الصنف<select id="tableSnackProduct" required onchange="updateTableSnack(true)"><option value="">اختر صنفًا</option>${options}</select></label>
-    <label>الكمية<input id="tableSnackQty" type="number" inputmode="numeric" min="1" step="1" value="1" required disabled oninput="updateTableSnack()"></label>
-    <p id="tableSnackTotal" class="xo-receipt-row" aria-live="polite">${available?'':'السناكات غير متوفرة حاليًا.'}</p>
-    <button id="tableSnackSubmit" type="submit" class="ok" disabled>إضافة للفاتورة</button>
-   </form>`:'<p>لا توجد أصناف في القائمة بعد.</p>'}
+ modal(`<h2>سناك · طاولة ${esc(t.n)}</h2><p><small>اضغط على الصنف وحدّد الكمية. وقت الجلسة بيضل شغّال.</small></p>
+   ${groups?`<div class="xo-touch-catalog">${groups}</div>
+   <div class="xo-touch-summary">
+    <div class="xo-touch-step"><button id="tableSnackMinus" type="button" class="sec" aria-label="إنقاص الكمية" onclick="stepTableSnack(-1)" disabled>−</button>
+     <output id="tableSnackQty" aria-label="الكمية">٠</output>
+     <button id="tableSnackPlus" type="button" class="sec" aria-label="زيادة الكمية" onclick="stepTableSnack(1)" disabled>+</button></div>
+    <p id="tableSnackTotal" aria-live="polite">${db.products.some(p=>p.qty>0)?'اختار صنفًا من القائمة.':'السناكات غير متوفرة حاليًا.'}</p>
+    <button id="tableSnackSubmit" type="button" class="ok xo-touch-button" onclick="submitTableSnack()" disabled>إضافة للفاتورة</button>
+   </div>`:'<p>لا توجد أصناف في القائمة بعد.</p>'}
    <div class="actions"><button class="sec" onclick="finish(${arg(id)})">مراجعة الفاتورة</button><button class="sec" onclick="addService(${arg(id)},'chair')">+ كرسي</button></div>`);
 }
-function updateTableSnack(reset=false){
- const qty=$('tableSnackQty'),p=db.products.find(x=>x.id===$('tableSnackProduct').value);
- const available=!!p&&p.qty>0;
- qty.disabled=!available;
- if(reset)qty.value='1';
- if(available)qty.max=p.qty;else qty.removeAttribute('max');
- const n=Number(qty.value),ok=available&&Number.isInteger(n)&&n>=1&&n<=p.qty;
+function chooseTableSnack(id){
+ const p=db.products.find(x=>x.id===id);
+ if(!tableSnackDraft||!p||p.qty<1)return;
+ tableSnackDraft.product=id;tableSnackDraft.qty=1;updateTableSnack();
+}
+function stepTableSnack(by){
+ const d=tableSnackDraft,p=db.products.find(x=>x.id===d?.product);
+ if(!p||p.qty<1)return;
+ d.qty=Math.min(p.qty,Math.max(1,d.qty+by));updateTableSnack();
+}
+function updateTableSnack(){
+ const d=tableSnackDraft,p=db.products.find(x=>x.id===d?.product);
+ const ok=!!p&&d.qty>=1&&d.qty<=p.qty;
+ $('tableSnackQty').textContent=String(d.qty);
+ $('tableSnackMinus').disabled=!ok||d.qty<=1;
+ $('tableSnackPlus').disabled=!ok||d.qty>=p.qty;
  $('tableSnackSubmit').disabled=!ok;
- $('tableSnackTotal').textContent=ok?'سعر الإضافة: '+money(p.price*n):available?'الكمية المتوفرة: '+p.qty:'';
+ $('tableSnackTotal').textContent=ok?p.name+' · '+money(p.price*d.qty):'الصنف غير متاح حاليًا.';
+ dlg.querySelectorAll('[data-snack]').forEach(btn=>btn.setAttribute('aria-pressed',String(btn.dataset.snack===d.product)));
+}
+function submitTableSnack(){
+ const d=tableSnackDraft;
+ if(!d?.product)return;
+ sellSnack(d.product,d.table,d.qty,d.key);
 }
 
 function eventAdd(){if(!isSupervisor())return;let name=$('en').value.trim(),time=$('et').value,price=Number($('ep').value),cap=Number($('eq').value);if(!name||!time||price<0||!Number.isInteger(cap)||cap<1)return alert('أكمل البيانات');db.events.push({id:uid(),name,time,price,cap,sold:0});save();render()}
@@ -1406,7 +1500,7 @@ async function refreshState() {
   const request = ++refreshSequence;
   const {data, error} = await readShared();
   if (request !== refreshSequence || !member || pending) return;
-  if (error?.code === '42501') return signOut();
+  if (error?.code === '42501') return signOut('انتهت صلاحية الجلسة. سجّل الدخول من جديد.');
   if (error) return feedback('تعذّر الاتصال بالسحابة. سنعيد المحاولة.', true);
   if (!data) {
     const profile = await cloud.from('xo_members').select('user_id').eq('user_id',member.user_id).maybeSingle();
@@ -1421,6 +1515,7 @@ async function refreshState() {
     return feedback(member.role === 'supervisor' ? 'المزامنة بانتظار التهيئة' : 'بانتظار المشرف لتهيئة البيانات');
   }
   acceptState(data);
+  if(!layoutAsked&&!dlg.open){layoutAsked=true;openLayoutPicker();}
   feedback(connection === 'SUBSCRIBED' ? 'المزامنة اللحظية متصلة' : 'جاري الاتصال بالمزامنة اللحظية');
 }
 
@@ -1493,7 +1588,7 @@ async function connect(session) {
   if (error) throw error;
   if (!data) {
     await cloud.auth.signOut({scope:'local'});
-    throw new Error('Membership required');
+    throw Object.assign(new Error('Membership required'),{code:'xo_no_membership'});
   }
   member = data;
   $('login').hidden = true;
@@ -1513,15 +1608,38 @@ async function connect(session) {
 }
 
 
-async function signOut() {
+async function signOut(reason='') {
   member = null;
   ++refreshSequence;
   if (channel) void cloud.removeChannel(channel);
-  await cloud.auth.signOut({scope:'local'});
-  location.reload();
+  channel=null;revision=-1;pending=null;page='الرئيسية';db=structuredClone(initialViewState);
+  expiredSessions.clear();tableSnackDraft=null;
+  if(dlg.open)dlg.close();
+  $('dlg').replaceChildren();$('main').replaceChildren();$('nav').replaceChildren();$('expalerts').replaceChildren();
+  $('account-name').textContent='';$('password').value='';
+  $('account-bar').hidden=true;$('workspace').hidden=true;$('initial-options').hidden=true;
+  $('workspace').inert=false;$('initial-options').inert=false;
+  $('login').hidden=false;
+  $('login-button').disabled=true;
+  try {
+    const {error}=await cloud.auth.signOut({scope:'local'});
+    if(error&&!reason)reason='تعذّر إنهاء الجلسة بالكامل. أعد تحميل الصفحة.';
+  }catch{if(!reason)reason='تعذّر إنهاء الجلسة بالكامل. أعد تحميل الصفحة.';}
+  finally{$('login-button').disabled=false;$('login-error').textContent=reason;}
+}
+function loginError(error,restoring=false){
+ const code=error?.code;
+ if(code==='invalid_credentials')return 'اسم المستخدم أو كلمة المرور غير صحيحة. إذا نسيت كلمة المرور، اطلب من مشرف XO تغييرها.';
+ if(code==='xo_no_membership'||code==='user_banned')return 'الحساب ما عنده صلاحية دخول حالياً. راجع مشرف XO.';
+ if(code==='email_not_confirmed')return 'الحساب مو مفعّل بعد. راجع مشرف XO.';
+ if(code==='session_not_found'||code==='refresh_token_not_found'||code==='refresh_token_already_used')return 'الجلسة القديمة انتهت. سجّل الدخول من جديد.';
+ if(error?.status===429)return 'صار في محاولات دخول كثيرة. انتظر شوي وجرّب مرة تانية.';
+ if(error?.name==='AuthRetryableFetchError'||error?.status>=500||!navigator.onLine)return 'تعذّر الاتصال بخدمة الدخول. تحقّق من الشبكة وجرّب مرة تانية، بدون تغيير كلمة المرور.';
+ return restoring?'تعذّر استعادة الجلسة. سجّل الدخول مجدداً.':'تعذّر إكمال الدخول. جرّب مرة تانية، وإذا تكرّر الخطأ تواصل مع مشرف XO.';
 }
 
 async function listAccounts() {
+  if(!isSupervisor())return;
   const {data,error} = await cloud.rpc('xo_accounts',{action:'list'});
   const list = $('account-list');
   if (!list) return;
@@ -1545,6 +1663,7 @@ async function listAccounts() {
       const remove = document.createElement('button');
       remove.className = 'sec';
       remove.textContent = 'حذف';
+      remove.setAttribute('aria-label','حذف حساب '+account.username);
       remove.onclick = async () => {
         if (!confirm('حذف حساب ' + account.username + '؟')) return;
         remove.disabled = true;
@@ -1562,6 +1681,7 @@ async function listAccounts() {
 }
 
 function accountForm(account) {
+  if(!isSupervisor())return;
   modal(`<h2>${account ? 'تعديل الحساب' : 'إضافة موظف'}</h2>
     <form id="account-form">
       <label for="edit-username">اسم المستخدم</label>
@@ -1613,10 +1733,11 @@ $('login').onsubmit = async event => {
       email: name.toLowerCase() + '@users.xo-gaming.invalid', password: $('password').value
     });
     if (error) throw error;
-    $('password').value = '';
+    if(!data?.session)throw Object.assign(new Error('No login session'),{code:'session_not_found'});
     await connect(data.session);
-  } catch {
-    $('login-error').textContent = 'تعذّر تسجيل الدخول. تحقّق من بيانات الحساب والاتصال.';
+    $('password').value = '';
+  } catch(error) {
+    $('login-error').textContent = loginError(error);
   } finally {
     button.disabled = false;
   }
@@ -1634,8 +1755,8 @@ window.addEventListener('online', () => { if (pending) void sendPending(); else 
 window.addEventListener('beforeunload', event => { if (sending) event.preventDefault(); });
 if (cloud) {
   $('login-button').disabled = true;
-  cloud.auth.getSession().then(({data}) => data.session && connect(data.session)).catch(() => {
-    $('login-error').textContent = 'تعذّر استعادة الجلسة. سجّل الدخول مجدداً.';
+  cloud.auth.getSession().then(({data,error}) => {if(error)throw error;if(data?.session)return connect(data.session);}).catch(error => {
+    $('login-error').textContent = loginError(error,true);
   }).finally(() => { $('login-button').disabled = false; });
 } else $('login-error').textContent = 'تعذّر تحميل الاتصال بالسحابة. أعد تحميل الصفحة.';
 
