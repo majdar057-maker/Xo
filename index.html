@@ -1109,7 +1109,7 @@ function render(){
 
   if(page==='الحسابات' && member?.role==='supervisor'){
     if($('account-list'))return;
-    h='<div class="card"><button onclick="accountForm()">إضافة موظف</button><div id="account-list">جاري تحميل الحسابات…</div></div>';
+    h='<div class="card"><h2>حسابات XO</h2><p><small>حسابان ثابتان للموظفين وحساب مشرف مستقل. من «تعديل» فيك تغيّر اسم الدخول أو كلمة السر.</small></p><div id="account-list">جاري تحميل الحسابات…</div></div>';
   }
   $('main').innerHTML=`<div class="view-stage"><div class="page-intro"><div><div class="eyebrow">XO / CONTROL CENTER</div><h2>${page}</h2><small>إدارة الصالة • ${new Date().toLocaleDateString('ar-SY')}</small></div></div>${h}</div>`;
   if(page==='التقارير')report();
@@ -1647,47 +1647,32 @@ async function listAccounts() {
     list.textContent = 'تعذّر عرض الحسابات.';
     return;
   }
-  list.innerHTML = '';
-  for (const account of data) {
-    const row = document.createElement('div');
-    row.className = 'list-item';
-    const name = document.createElement('span');
-    name.textContent = account.username + (account.role === 'supervisor' ? ' • مشرف' : ' • موظف');
-    const actions = document.createElement('div');
-    actions.className = 'btn-row';
-    const edit = document.createElement('button');
-    edit.textContent = 'تعديل';
-    edit.onclick = () => accountForm(account);
-    actions.append(edit);
-    if (account.role !== 'supervisor') {
-      const remove = document.createElement('button');
-      remove.className = 'sec';
-      remove.textContent = 'حذف';
-      remove.setAttribute('aria-label','حذف حساب '+account.username);
-      remove.onclick = async () => {
-        if (!confirm('حذف حساب ' + account.username + '؟')) return;
-        remove.disabled = true;
-        const {error} = await cloud.rpc('xo_accounts',{action:'delete',target:account.id});
-        if (error) {
-          alert('تعذّر حذف الحساب.');
-          remove.disabled = false;
-        } else void listAccounts();
-      };
-      actions.append(remove);
+  list.replaceChildren();
+  for (const [role,title] of [['employee','حسابا الموظفين'],['supervisor','حساب المشرف']]) {
+    const section=document.createElement('section');
+    const heading=document.createElement('h3');
+    heading.textContent=title;
+    section.append(heading);
+    for(const account of (Array.isArray(data)?data:[]).filter(a=>a.role===role)) {
+      const row=document.createElement('div');row.className='list-item';
+      const name=document.createElement('span');name.textContent=account.username;
+      const edit=document.createElement('button');edit.textContent='تعديل';
+      edit.setAttribute('aria-label','تعديل حساب '+account.username);
+      edit.onclick=()=>accountForm(account);
+      row.append(name,edit);section.append(row);
     }
-    row.append(name, actions);
-    list.append(row);
+    list.append(section);
   }
 }
 
 function accountForm(account) {
-  if(!isSupervisor())return;
-  modal(`<h2>${account ? 'تعديل الحساب' : 'إضافة موظف'}</h2>
+  if(!isSupervisor()||!account?.id)return;
+  modal(`<h2>تعديل ${account.role==='supervisor'?'حساب المشرف':'حساب الموظف'}</h2>
     <form id="account-form">
       <label for="edit-username">اسم المستخدم</label>
       <input id="edit-username" required maxlength="32" autocomplete="off" dir="ltr">
-      <label for="edit-password">${account ? 'كلمة مرور جديدة (اختياري)' : 'كلمة المرور'}</label>
-      <input id="edit-password" type="password" minlength="12" maxlength="72" ${account?'':'required'} autocomplete="new-password" dir="ltr">
+      <label for="edit-password">كلمة مرور جديدة (اختياري)</label>
+      <input id="edit-password" type="password" minlength="12" maxlength="72" autocomplete="new-password" dir="ltr">
       <button style="margin-top:12px">حفظ الحساب</button>
       <p id="account-error" role="status"></p>
     </form>`);
@@ -1703,7 +1688,7 @@ function accountForm(account) {
     }
     button.disabled = true;
     const {error} = await cloud.rpc('xo_accounts',{
-      action: account ? 'update' : 'create', target: account?.id ?? null,
+      action:'update',target:account.id,
       new_name: name, new_password: password
     });
     if (error) {
