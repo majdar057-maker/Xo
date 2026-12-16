@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>XO GAMING SYSTEM V5</title>
+<title>XO Gaming | الكاشير والمشرف</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
@@ -843,8 +843,9 @@ body{isolation:isolate}.mesh-bg{display:block;z-index:-1;background:radial-gradi
   <span id="account-name"></span>
   <small id="sync-status" role="status"></small>
   <button id="retry-save" class="sec" hidden>إعادة الحفظ</button>
+  <button id="reload-confirmed" type="button" class="sec" hidden>عرض الحالة المحفوظة</button>
   <button id="legacy-backup" class="sec" hidden>تنزيل البيانات القديمة</button>
-  <button id="conflict-backup" class="sec" hidden>تنزيل التعديل المتعارض</button>
+  <button id="conflict-backup" class="sec" hidden>تنزيل نسخة التعديل الخاصة</button>
   <button id="sign-out" class="sec">تسجيل الخروج</button>
 </section>
 <section id="initial-options" class="card xo-panel" hidden>
@@ -1064,7 +1065,7 @@ function render(){
         <div class="scroll" style="margin-top:12px">
           <table>
             <tr><th>الجهاز / اللاعبين</th>${[...db.dur,'open'].map(d=>`<th>${d==='open'?'ساعة مفتوحة':esc(d)+' د'}</th>`).join('')}</tr>
-            ${['PS5','PS4'].flatMap(c=>[2,3,4].map(n=>`<tr><td><b>${c}</b> (${n} لاعبين)</td>${[...db.dur,'open'].map(d=>`<td><input style="width:110px" type="number" lang="en" min="0" value="${esc(db.rates[c+'-'+n+'-'+d]??'')}" onchange="rate(${arg(c+'-'+n+'-'+d)},this.value)"></td>`).join('')}</tr>`)).join('')}
+            ${['PS5','PS4'].flatMap(c=>[2,3,4].map(n=>`<tr><td><b>${c}</b> (${n} لاعبين)</td>${[...db.dur,'open'].map(d=>`<td><input style="width:110px" type="number" lang="en" min="0" value="${esc(db.rates[c+'-'+n+'-'+d]??'')}" data-rate-key="${esc(c+'-'+n+'-'+d)}" onchange="rate(${arg(c+'-'+n+'-'+d)},this.value)"></td>`).join('')}</tr>`)).join('')}
           </table>
         </div>
       </div>${cafeSetup()}`;
@@ -1193,8 +1194,9 @@ function start(id){
     <label>المدة المخصصة بالدقائق</label><input id="custom" type="number" lang="en" min="1" max="1440" placeholder="مثال: 45"></div>
     <div id="matchOptions" hidden><label>عدد المباريات</label><input id="matchCount" type="number" lang="en" min="1" max="250" value="1"></div>
     <label>الزبون</label><select id="customer" onchange="sessionOptions(${arg(id)})"><option value="">السعر العادي</option>${profiles().map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('')}</select><p><small id="rateHint"></small></p>
+    ${isSupervisor()?`<button type="button" id="missingHourlyRate" class="sec" hidden onclick="openHourlyRate(${arg(id)})">تحديد سعر الساعة في الإعدادات</button>`:''}
     <label>مدفوع مسبقاً (ل.س)</label><input id="paid" type="number" lang="en" min="0" max="1000000000" value="0">
-    <button style="width:100%;margin-top:10px" class="ok" onclick="begin(${arg(id)})">تشغيل الطاولة</button>`);
+    <button style="width:100%;margin-top:10px" class="ok" id="confirm-table-start" onclick="begin(${arg(id)})">تشغيل الطاولة</button>`);
   sessionOptions(id);
 }
 function getSelection(t){
@@ -1209,10 +1211,23 @@ function getSelection(t){
 function sessionOptions(id){
  const t=getTable(id);
  if(!t||!$('billingMode'))return;
- const {billing:b,d}=getSelection(t);
+ const {billing:b,d,players}=getSelection(t);
  $('timedOptions').hidden=b.mode==='match';$('matchOptions').hidden=b.mode!=='match';
  $('custom').previousElementSibling.hidden=d!=='custom';$('custom').hidden=d!=='custom';
- $('rateHint').textContent=validPrice(b.unit)?money(b.unit)+(b.plan==='match'?' للمباراة':b.plan==='hour'?' للساعة':' للمدة المحدّدة'):'لا يوجد سعر معتمد لهذه الطريقة';
+ const needsHourly=b.plan==='hour'&&!validPrice(b.unit);
+ $('rateHint').textContent=validPrice(b.unit)?money(b.unit)+(b.plan==='match'?' للمباراة':b.plan==='hour'?' للساعة':' للمدة المحدّدة')
+   :needsHourly?'ما في سعر ساعة مفتوحة معتمد لطاولة '+deviceName(t.type)+(t.type==='CAFE'?'':(' / '+players+' لاعبين'))+'. حدّد السعر من حساب المشرف أو اختار مدة إلها سعر.'
+   :'لا يوجد سعر معتمد لهذه الطريقة. المشرف بيقدر يحدده من الإعدادات.';
+ $('confirm-table-start').disabled=!validPrice(b.unit);
+ if($('missingHourlyRate'))$('missingHourlyRate').hidden=!needsHourly;
+}
+function openHourlyRate(id){
+ const t=getTable(id);
+ if(!t||!isSupervisor()||pending)return;
+ const {players}=getSelection(t),key=t.type+'-'+players+'-open';
+ dlg.close();go('الإعدادات');
+ const box=[...document.querySelectorAll('input[data-rate-key]')].find(x=>x.dataset.rateKey===key);
+ box?.scrollIntoView({block:'center',behavior:'smooth'});box?.focus({preventScroll:true});
 }
 function begin(id){
  const t=getTable(id);
@@ -1220,11 +1235,12 @@ function begin(id){
  const {players,d,customer,billing}=getSelection(t),n=billing.baseMinutes,now=Date.now(),match=billing.mode==='match',count=match?Number($('matchCount').value):null,paid=Number($('paid').value);
  if(!validPrice(billing.unit)||(!match&&d!=='open'&&(!Number.isInteger(n)||n<1||n>1440))||(match&&(!Number.isInteger(count)||count<1||count>250))||!validPrice(paid))return alert('حدد سعراً ومدة أو عدد مباريات صالحاً ومدفوعاً صحيحاً');
  const ms=n===null?null:n*60000;
- t.session={id:uid(),start:now,end:ms===null?null:now+ms,totalMs:ms,players,
+ const next=structuredClone(db), active=next.tables.find(x=>x.id===id);
+ active.session={id:uid(),start:now,end:ms===null?null:now+ms,totalMs:ms,players,
    rate:billing.unit,fixed:match?count*billing.unit:ms===null?null:billing.plan==='fixed'?billing.unit:billing.unit*n/60,
    billing, customerLabel:customer?.name??null, matches:count,paid,snacks:[],shift:db.shift.type,employee:db.shift.name};
- t.status='مشغولة';
- dlg.close();save();render();
+ active.status='مشغولة';
+ dlg.close();save({intent:'start-table',tableId:id,startSession:active.session,tableChangeId:id,tableLabel:deviceName(t.type)+' / طاولة '+t.n},next);
 }
 function editMatches(id){
  const t=getTable(id),s=t?.session;
@@ -1563,6 +1579,39 @@ const legacyState = (() => {
 const expiredSessions = new Set();
 let member, connection, revision = -1, pending, sending = false, channel, refreshSequence = 0;
 const pendingKey = () => 'xo-v5-scoped-pending:' + member.user_id;
+let saveNotice='';
+function confirmedSignal(){
+ try{
+  if(typeof BroadcastChannel!=='function')return;
+  const sync=new BroadcastChannel('xo-public-signal');sync.postMessage('refresh');sync.close();
+ }catch{}
+}
+function rejectionMessage(error){
+ const m=String(error?.message||'');
+ if (m==='XO sales history is read-only')return 'المبيعات تغيّرت بعد آخر مزامنة. التعديل القديم ما انحفظ، وما رح نعيد إرساله تلقائياً.';
+ if (m==='Invalid XO start time')return 'وقت الجهاز غير مضبوط أو محاولة التشغيل قديمة. فعّل الوقت التلقائي بالجهاز وابدأ الجلسة من جديد.';
+ if (m==='XO hourly rate is set by the supervisor'||m==='XO price is set by the supervisor')return 'تغيّرت تسعيرة الجلسة أو ما إلها سعر معتمد. راجع آخر أسعار المشرف.';
+ if (m==='Invalid XO session fields')return 'بيانات الجلسة أو الوردية ما بتطابق الحالة المحفوظة. راجع الوردية وابدأ من جديد.';
+ if (error?.code==='22023'||error?.code==='23514'||error?.code==='23505')return 'السحابة رفضت التعديل لأن البيانات غير صالحة؛ لم يتم الحفظ.';
+ if (error?.code==='42501')return 'السحابة رفضت التعديل بسبب الصلاحية أو لأنه لم يعد يطابق آخر البيانات؛ لم يتم الحفظ.';
+ return '';
+}
+function preserveRecoveryDraft(draft){
+ const text=JSON.stringify(draft.payload);
+ $('conflict-backup').hidden=false;
+ $('conflict-backup').onclick=()=>download('XO-private-unsynced.json',text,'application/json');
+}
+async function recoverConfirmed(draft,reason){
+ const account=member?.user_id;
+ const current=await readShared();
+ if(current.error||!current.data||member?.user_id!==account||pending!==draft)return false;
+ preserveRecoveryDraft(draft);
+ pending=null;preservePending();
+ saveNotice=reason+' عم تشوف هلأ الحالة المحفوظة بالسحابة.';
+ acceptState(current.data,true);
+ feedback(saveNotice,true);
+ return true;
+}
 
 function feedback(message, error = false) {
   $('sync-status').textContent = message;
@@ -1578,8 +1627,8 @@ function preservePending() {
   }
 }
 
-function acceptState(row) {
-  if (!row || row.revision <= revision) return;
+function acceptState(row,force=false) {
+  if (!row || (!force && row.revision <= revision)) return;
   if (dlg.open && page !== 'الحسابات') dlg.close();
   db = normalizeState(row.payload);
   revision = row.revision;
@@ -1616,12 +1665,14 @@ async function refreshState() {
   }
   acceptState(data);
   if(!layoutAsked&&!dlg.open){layoutAsked=true;openLayoutPicker();}
-  feedback(connection === 'SUBSCRIBED' ? 'المزامنة اللحظية متصلة' : 'جاري الاتصال بالمزامنة اللحظية');
+  if(saveNotice)feedback(saveNotice,true);
+  else feedback(connection === 'SUBSCRIBED' ? 'المزامنة اللحظية متصلة' : 'جاري الاتصال بالمزامنة اللحظية');
 }
 
-function save() {
-  if (!member) return;
-  pending = {expected: revision, payload: JSON.parse(JSON.stringify(db))};
+function save(detail=null,next=db) {
+  if (!member||pending) return;
+  saveNotice='';
+  pending = {expected: revision, payload: JSON.parse(JSON.stringify(next)), ...(detail||{})};
   preservePending();
   void sendPending();
 }
@@ -1633,10 +1684,16 @@ async function sendPending() {
   $('initial-options').inert = true;
   $('sign-out').disabled = true;
   $('retry-save').hidden = true;
-  feedback('جاري حفظ التعديل…');
+  $('reload-confirmed').hidden=true;
   const draft = pending;
+  feedback(draft.tableChangeId?'جاري تأكيد تشغيل '+draft.tableLabel+' بالسحابة… الطاولة ما بتظهر مشغولة للزبائن قبل التأكيد.':'جاري حفظ التعديل…');
   try {
-    const {data, error} = await cloud.rpc('xo_save', {expected: draft.expected, next_payload: draft.payload});
+    const dedicated=draft.intent==='start-table';
+    if(dedicated&&(!draft.startSession?.id||typeof draft.tableId!=='string'||!draft.tableId))
+      throw {code:'22023',message:'Invalid XO session fields'};
+    const {data, error} = await (dedicated
+      ?cloud.rpc('xo_start_table',{expected:draft.expected,table_id:draft.tableId,new_session:draft.startSession})
+      :cloud.rpc('xo_save',{expected:draft.expected,next_payload:draft.payload}));
     if (error) throw error;
     if (!data) {
       const current = await readShared();
@@ -1646,18 +1703,33 @@ async function sendPending() {
         : value && typeof value === 'object'
           ? '{' + Object.keys(value).sort().map(key => JSON.stringify(key) + ':' + canonical(value[key])).join(',') + '}'
           : JSON.stringify(value);
-      if (canonical(current.data.payload) !== canonical(draft.payload)) {
+      const alreadyApplied=dedicated
+        ?current.data.payload?.tables?.some(t=>t.id===draft.tableId&&t.session?.id===draft.startSession.id)
+        :canonical(current.data.payload)===canonical(draft.payload);
+      if (!alreadyApplied) {
         if (isSupervisor()) {
           const archive = await cloud.from('xo_imports').insert({payload: draft.payload});
           if (archive.error) throw archive.error;
         }
-        $('conflict-backup').hidden = false;
-        $('conflict-backup').onclick = () => download('XO-unsynced.json', JSON.stringify(draft.payload), 'application/json');
-        alert('حفظ جهاز آخر تعديلاً أولاً. عُرضت أحدث البيانات، ويمكنك تنزيل نسخة من تعديلك للمراجعة. أعد العملية إذا لزم.');
-      }
-      acceptState(current.data);
+        preserveRecoveryDraft(draft);
+        saveNotice='حفظ جهاز تاني تعديلاً أولاً. عرضنا الحالة المحفوظة؛ فيك تنزّل نسخة خاصة من تعديلك للمراجعة.';
+        feedback(saveNotice,true);
+      }else confirmedSignal();
+      acceptState(current.data,true);
+    } else if(dedicated){
+      // Acknowledged by the server; never replay it if the confirmation read fails.
+      confirmedSignal();
+      pending=null;preservePending();
+      const request=++refreshSequence;
+      try{
+        const current=await readShared();
+        if(current.error||!current.data)throw Error('Shared state unavailable');
+        if (request===refreshSequence&&member)acceptState(current.data,true);
+      }catch{feedback('تأكد تشغيل الطاولة بالسحابة. عم ننتظر تحديث عرض الكاشير.',true);}
+      void refreshState();
+      return;
     } else {
-      const needsRender = $('workspace').hidden;
+      const needsRender = $('workspace').hidden || Boolean(draft.tableChangeId);
       db = normalizeState(draft.payload);
       if (!isSupervisor()) {
         db.shifts = [];
@@ -1667,13 +1739,22 @@ async function sendPending() {
       $('workspace').hidden = false;
       $('initial-options').hidden = true;
       if (needsRender) render();
+      confirmedSignal();
     }
     pending = null;
     preservePending();
     void refreshState();
-  } catch {
-    $('retry-save').hidden = false;
-    feedback('تعذّر تأكيد الحفظ. أعد المحاولة قبل إدخال تعديلات أخرى.', true);
+  } catch(error) {
+    const reason=rejectionMessage(error);
+    if(reason){
+      try{if(await recoverConfirmed(draft,reason))return;}catch{}
+      preserveRecoveryDraft(draft);
+      feedback(reason+' تعذّر جلب الحالة المحفوظة. جرّب زر عرض الحالة المحفوظة.',true);
+    }else{
+      $('retry-save').hidden=false;
+      feedback('ما تأكّد الحفظ بالسحابة. الحالة على جهازك ما بتعني إنه ظهرت للزبائن. أعد الحفظ أو تحقّق من الحالة المحفوظة.',true);
+    }
+    $('reload-confirmed').hidden=false;
   } finally {
     sending = false;
     $('workspace').inert = !!pending;
@@ -1712,7 +1793,9 @@ async function signOut(reason='') {
   member = null;
   ++refreshSequence;
   if (channel) void cloud.removeChannel(channel);
-  channel=null;revision=-1;pending=null;page='الرئيسية';db=structuredClone(initialViewState);
+  channel=null;revision=-1;pending=null;saveNotice='';page='الرئيسية';db=structuredClone(initialViewState);
+  $('retry-save').hidden=true;$('reload-confirmed').hidden=true;$('conflict-backup').hidden=true;
+  $('conflict-backup').onclick=null;
   expiredSessions.clear();tableSnackDraft=null;
   if(dlg.open)dlg.close();
   $('dlg').replaceChildren();$('main').replaceChildren();$('nav').replaceChildren();$('expalerts').replaceChildren();
@@ -1829,6 +1912,15 @@ $('login').onsubmit = async event => {
 };
 $('sign-out').onclick = () => void signOut();
 $('retry-save').onclick = () => void sendPending();
+$('reload-confirmed').onclick=async()=>{
+ if(!member||!pending||sending||!confirm('عرض آخر حالة من السحابة بدون إعادة إرسال التعديل؟ فيك تنزّل نسخة خاصة من التعديل للمراجعة.'))return;
+ const draft=pending;sending=true;$('reload-confirmed').disabled=true;$('sign-out').disabled=true;
+ try{
+  if(!await recoverConfirmed(draft,'تم إيقاف إعادة إرسال التعديل.'))throw Error();
+  $('reload-confirmed').hidden=true;$('retry-save').hidden=true;
+ }catch{feedback('تعذّر جلب الحالة من السحابة. ما حذفنا التعديل؛ جرّب بعد ما يرجع الاتصال.',true);}
+ finally{sending=false;$('workspace').inert=!!pending;$('initial-options').inert=!!pending;$('reload-confirmed').disabled=false;$('sign-out').disabled=false;}
+};
 $('start-cloud').onclick = () => {
   if (!legacyState && !confirm('تهيئة السحابة ببيانات جديدة؟')) return;
   if (legacyState) db = normalizeState(legacyState);

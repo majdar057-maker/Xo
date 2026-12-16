@@ -119,5 +119,14 @@ function account(){
  }catch{note.textContent=pending?'تعذّر التحقق. تأكد من الرمز أو اطلب رمزاً جديداً.':'ما قدرنا نرسل الرمز. تحقق من الرقم وجرّب لاحقاً.';}finally{submit.disabled=false;}
  };
 }
-window.addEventListener('hashchange',nav);document.addEventListener('visibilitychange',()=>{if(!document.hidden){refresh();updateTimers();}});$('refresh').onclick=refresh;
-nav();account();refresh();setInterval(()=>{if(!document.hidden)refresh();},15000);setInterval(updateTimers,1000);
+const refreshVisible=()=>{if(!document.hidden){void refresh();updateTimers();}};
+window.addEventListener('hashchange',()=>{nav();refreshVisible();});
+document.addEventListener('visibilitychange',refreshVisible);
+window.addEventListener('pageshow',refreshVisible);
+window.addEventListener('focus',refreshVisible);
+window.addEventListener('online',refreshVisible);
+try{const signal=new BroadcastChannel('xo-public-signal');signal.addEventListener('message',e=>{if(e.data==='refresh')refreshVisible();});}catch{}
+$('refresh').onclick=refresh;
+nav();account();refreshVisible();
+setInterval(refreshVisible,4000);
+setInterval(updateTimers,1000);
