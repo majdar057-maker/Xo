@@ -15,8 +15,30 @@ function updateTimers(){
  const now=sessionNow();
  for(const el of document.querySelectorAll('[data-clock]')){
  const t=Number(el.dataset.clock),up=el.dataset.up==='true';el.textContent=duration(up?now-t:t-now,up);
- if(!up&&now>=t)el.nextElementSibling.textContent='انتهى الوقت المحدد، بانتظار تأكيد الطاولة';
+ const g=el.closest('.gauge-box');
+ if(g){
+   const start=Number(el.dataset.start), fraction=up?100:Number.isFinite(start)&&t>start?Math.min(100,Math.max(0,100*(t-now)/(t-start))):(now<t?100:0);
+   g.querySelector('.gauge-fill').setAttribute('stroke-dasharray',fraction+' 100');
+   g.dataset.expired=String(!up&&now>=t);
  }
+ if(!up&&now>=t)el.nextElementSibling.textContent='انتهى الوقت، بانتظار تأكيد الطاولة';
+ }
+}
+function gauge(table,status){
+ const g=make('div',null,'gauge-box'), ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),core=make('div',null,'gauge-core');
+ svg.setAttribute('viewBox','0 0 160 160');svg.setAttribute('aria-hidden','true');
+ for(const cls of ['gauge-track','gauge-fill']){
+  const ring=document.createElementNS(ns,'circle');ring.setAttribute('class',cls);ring.setAttribute('cx','80');ring.setAttribute('cy','80');ring.setAttribute('r','74');ring.setAttribute('pathLength','100');svg.append(ring);
+  if(cls==='gauge-fill')ring.setAttribute('stroke-dasharray',status==='vacant'?'100 100':status==='reserved'?'70 100':'0 100');
+ }
+ if(status==='occupied'){
+  const end=timeVal(table.endsAt),start=timeVal(table.startedAt),up=table.endsAt==null;
+  if(Number.isFinite(up?start:end)){
+   const c=make('b',null,'clock timer-digits');c.dir='ltr';c.dataset.clock=up?start:end;c.dataset.up=up;if(Number.isFinite(start))c.dataset.start=start;
+   core.append(c,make('span',up?'وقت مفتوح · المنقضي':'الوقت المتبقي','timer-caption'));
+  }else core.append(make('strong','مليانة','timer-digits'),make('span','الوقت غير محدد','timer-caption'));
+ }else core.append(make('strong',statusNames[status],'timer-digits'));
+ g.append(svg,core);return g;
 }
 function empty(text){return make('p',text,'placeholder');}
 function rows(value){return Array.isArray(value)?value:[];}
@@ -25,17 +47,11 @@ function tables(data){
  for(const t of rows(data)){
   if(!Object.hasOwn(statusNames,t.status))continue;
   totals[t.status]++;
-  const card=make('article',null,'glass card');
+  const card=make('article',null,'card table-tile');card.dataset.console=t.console||'';
   const top=make('div',null,'table-top'), tag=make('span',statusNames[t.status],'tag');tag.dataset.state=t.status;
   top.append(make('h3',t.label||'طاولة '+t.id),tag);card.append(top);
-  if(t.console)card.append(make('p',t.console,'small'));
-  if(t.status==='occupied'){
-   const end=timeVal(t.endsAt),start=timeVal(t.startedAt),up=t.endsAt==null;
-   if(Number.isFinite(up?start:end)){
-    const c=make('b',null,'clock');c.dir='ltr';c.dataset.clock=up?start:end;c.dataset.up=up;
-    card.append(c,make('span',up?'وقت مفتوح · الوقت المنقضي':'الوقت المتبقي','small'));
-   }else card.append(make('p','لا يوجد وقت منشور','small'));
-  }
+  if(t.console)card.append(make('p',t.console==='CAFE'?'كافيه':t.console,'device'));
+  card.append(gauge(t,t.status));
   nodes.push(card);
  }
  $('summary').replaceChildren(...Object.entries(totals).map(([k,n])=>{const el=make('span',statusNames[k]+' '+n,'tag');el.dataset.state=k;return el;}));
