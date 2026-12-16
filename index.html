@@ -797,6 +797,16 @@ body{isolation:isolate}.mesh-bg{display:block;z-index:-1;background:radial-gradi
   .table-tile .timer-digits{font-weight:700;letter-spacing:.025em}
   .stat-tile .val,.xo-touch-step output{font-weight:700}
 </style>
+<style>
+.xo-match-editor{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:.75rem}
+.xo-match-editor label{display:grid;gap:.28rem;min-width:0}
+.xo-match-editor label>input,.xo-match-editor textarea{width:100%;margin:0}
+.xo-match-editor textarea{background:var(--card,#241527);color:inherit;border:1px solid var(--stroke,#795970);border-radius:12px;padding:10px;font:inherit;resize:vertical;min-height:4rem}
+.xo-match-editor .xo-match-wide{grid-column:1/-1}
+.xo-match-editor .xo-match-listing{display:flex;align-items:center;gap:.5rem}
+.xo-match-editor .xo-match-listing input{width:auto;margin:0}
+.xo-match-preview{display:block;width:min(100%,600px);max-height:210px;object-fit:contain;object-position:center;background:rgba(127,127,127,.13);border-radius:14px;margin:6px 0 12px}
+</style>
 </head>
 <body>
 
@@ -1069,16 +1079,11 @@ function render(){
   }
 
   if(page==='المباريات'){
-    h=`${isSupervisor()?`<div class="card">
-        <h2>إضافة مباراة أو بطولة</h2>
-        <div class="line">
-          <input id="en" placeholder="الفريقان / البطولة">
-          <input id="et" type="datetime-local" lang="en">
-          <input id="ep" type="number" lang="en" placeholder="سعر التذكرة">
-          <input id="eq" type="number" lang="en" placeholder="عدد المقاعد">
-          <button onclick="eventAdd()">إضافة</button>
-        </div>
-      </div>`:''}
+    h=`${isSupervisor()?`<section class="card">
+        <div class="card-head"><h2>إضافة مباراة أو بطولة</h2><a href="./customers/" target="_blank" rel="noopener">موقع زبائن XO</a></div>
+        <p><small>المباريات المنشورة بتظهر للزبائن بعد تأكيد المزامنة. عدد المبيعات ما بيظهر خارج الكاشير.</small></p>
+        ${eventForm()}
+      </section>`:''}
       <div class="grid">
         ${db.events.map(e=>`<div class="card">
           <div class="card-head">
@@ -1086,8 +1091,11 @@ function render(){
             <span class="state-badge free">المباع: ${esc(e.sold)} / ${esc(e.cap)}</span>
           </div>
           <h3>${esc(e.name)}</h3>
-          <small style="display:block;margin-bottom:12px">${esc(e.time.replace('T',' '))}</small>
-          <button style="width:100%" onclick="ticket(${arg(e.id)})">بيع تذاكر</button>
+          <small style="display:block;margin-bottom:12px"><time>${esc(matchKickoff(e.time).replace('T',' '))}</time>${e.league?' • '+esc(e.league):''}</small>
+          ${isSupervisor()&&matchPosterUrl(e.imageUrl)?`<img class="xo-match-preview" src="${esc(matchPosterUrl(e.imageUrl))}" alt="صورة عرض المباراة" referrerpolicy="no-referrer" loading="lazy">`:''}
+          ${isSupervisor()&&e.description?`<p>${esc(e.description)}</p>`:''}
+          <div class="actions"><button type="button" onclick="ticket(${arg(e.id)})">بيع تذاكر</button>
+          ${isSupervisor()?`<button type="button" class="sec" onclick="eventEdit(${arg(e.id)})">تعديل المباراة</button><span class="state-badge ${e.publicListed===true?'free':''}">${e.publicListed===true?'منشورة للزبائن':'داخل الكاشير فقط'}</span>`:''}</div>
         </div>`).join('')}
       </div>`;
   }
@@ -1437,7 +1445,81 @@ function submitTableSnack(){
  sellSnack(d.product,d.table,d.qty,d.key);
 }
 
-function eventAdd(){if(!isSupervisor())return;let name=$('en').value.trim(),time=$('et').value,price=Number($('ep').value),cap=Number($('eq').value);if(!name||!time||price<0||!Number.isInteger(cap)||cap<1)return alert('أكمل البيانات');db.events.push({id:uid(),name,time,price,cap,sold:0});save();render()}
+const matchPosterBucket='xo-match-posters';
+const matchPosterTypes=Object.freeze({'image/jpeg':'jpg','image/png':'png','image/webp':'webp'});
+function matchPosterUrl(raw){
+ const value=typeof raw==='string'?raw.trim():'';
+ if(!value||value.length>1000||!/^https:\/\//i.test(value))return '';
+ try{const u=new URL(value);return u.protocol==='https:'&&u.hostname&&!u.username&&!u.password?u.href:''}catch{return '';}
+}
+function matchKickoff(raw){return typeof raw==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(raw)?raw.slice(0,16):'';}
+function eventForm(e=null){
+ return `<form class="xo-match-editor" data-xo-match-form onsubmit="return eventSave(event,${arg(e?.id||'')})">
+  <label>اسم المباراة<input name="name" required maxlength="120" placeholder="ريال مدريد × برشلونة" value="${esc(e?.name||'')}"></label>
+  <label>الدوري أو البطولة<input name="league" maxlength="80" placeholder="الدوري الإسباني" value="${esc(e?.league||'')}"></label>
+  <label>موعد المباراة (بتوقيت دمشق)<input name="time" type="datetime-local" lang="en" required value="${esc(matchKickoff(e?.time))}"></label>
+  <label>سعر التذكرة<input name="price" type="number" lang="en" min="0" max="1000000000" step="1" required value="${esc(e?.price??'')}"></label>
+  <label>عدد المقاعد<input name="cap" type="number" lang="en" min="${Math.max(1,Number(e?.sold)||0)}" max="100000" step="1" required value="${esc(e?.cap??'')}"></label>
+  <label class="xo-match-wide">وصف المباراة<textarea name="description" rows="3" maxlength="500" placeholder="أضف وصفاً قصيراً للعرض على موقع الزبائن">${esc(e?.description||'')}</textarea></label>
+  <label>ارفع تصميم المباراة (JPG / PNG / WebP حتى 2 ميغا)<input name="poster" type="file" accept="image/jpeg,image/png,image/webp"></label>
+  <label>أو رابط مباشر للصورة (HTTPS)<input name="imageUrl" type="url" inputmode="url" dir="ltr" maxlength="1000" placeholder="https://" value="${esc(matchPosterUrl(e?.imageUrl))}"></label>
+  <label class="xo-match-listing xo-match-wide"><input name="publicListed" type="checkbox" ${(!e||e.publicListed===true)?'checked':''}> انشر المباراة على موقع الزبائن</label>
+  <p class="xo-match-wide"><small>الصورة والوصف المنشوران يظهران للجميع؛ لا تضيف معلومات خاصة.</small></p>
+  <button type="submit">${e?'حفظ التعديل':'إضافة المباراة'}</button>
+  <p role="status" aria-live="polite" data-match-feedback></p>
+ </form>`;
+}
+function eventEdit(id){
+ if(!isSupervisor()||pending)return;
+ const e=db.events.find(e=>e.id===id);
+ if(e)modal('<h2>تعديل المباراة</h2>'+eventForm(e));
+}
+function eventSave(ev,id){
+ ev.preventDefault();
+ if(!isSupervisor()||pending)return false;
+ const form=ev.currentTarget,btn=form.querySelector('button[type="submit"]');
+ if(btn.disabled)return false;
+ const report=value=>{form.querySelector('[data-match-feedback]').textContent=value;};
+ const f=new FormData(form),original=id?db.events.find(e=>e.id===id):null,owner=member.user_id,startRevision=revision;
+ if(id&&!original){report('المباراة لم تعد موجودة.');return false;}
+ const str=k=>String(f.get(k)||'').trim();
+ const name=str('name'),description=str('description'),league=str('league'),time=str('time'),rawUrl=str('imageUrl');
+ const price=Number(str('price')),cap=Number(str('cap')),file=f.get('poster');
+ let imageUrl=matchPosterUrl(rawUrl);
+ const publicListed=f.has('publicListed');
+ if(!name||name.length>120||description.length>500||league.length>80||matchKickoff(time)!==time||time.length!==16
+   ||!str('price')||!Number.isSafeInteger(price)||price<0||price>1000000000||!Number.isInteger(cap)||cap<Math.max(1,Number(original?.sold)||0)||cap>100000
+   ||(rawUrl&&!imageUrl)){
+   report('راجع البيانات. يلزم اسم وموعد وسعر صحيح وعدد مقاعد لا يقل عن المبيع، وأي رابط للصورة يجب أن يبدأ بـ HTTPS.');return false;
+ }
+ btn.disabled=true;
+ void (async()=>{
+  try{
+   if(file?.size){
+    const extension=matchPosterTypes[file.type];
+    if(!extension||file.size>2*1024*1024)throw Error('اختار صورة JPG أو PNG أو WebP حجمها 2 ميغا أو أقل.');
+    if(!cloud?.storage)throw Error('رفع الصور غير متاح حالياً؛ فيك تستخدم رابط مباشر للصورة.');
+    report('جاري رفع صورة المباراة…');
+    const object='matches/'+crypto.randomUUID()+'.'+extension;
+    const store=cloud.storage.from(matchPosterBucket);
+    const uploaded=await store.upload(object,file,{contentType:file.type,cacheControl:'86400',upsert:false});
+    if(uploaded.error)throw Error('ما قدرنا نرفع الصورة. جرّب مرة تانية، أو استخدم رابط مباشر للصورة.');
+    imageUrl=matchPosterUrl(store.getPublicUrl(object).data.publicUrl);
+    if(!imageUrl)throw Error('ما قدرنا نحصل على رابط الصورة.');
+   }
+   if(!isSupervisor()||member.user_id!==owner||pending||revision!==startRevision||!form.isConnected){
+    report('تغيّرت البيانات على جهاز تاني. افتح المباراة من جديد وأعد التعديل.');return;
+   }
+   const fields={name,time,price,cap,description,league,imageUrl,publicListed};
+   if(original)Object.assign(original,fields);
+   else db.events.push({id:uid(),...fields,sold:0});
+   if(dlg.open&&dlg.contains(form))dlg.close();
+   save();render();
+  }catch(e){report(e?.message||'تعذّر حفظ المباراة.');}
+  finally{btn.disabled=false;}
+ })();
+ return false;
+}
 function ticket(id){if(!requireShift())return;let e=db.events.find(e=>e.id===id),n=Number(prompt('عدد التذاكر:',1));if(!Number.isInteger(n)||n<1||n>e.cap-e.sold)return alert('عدد غير متاح');if(!confirm('تحصيل '+money(n*e.price)+'؟'))return;e.sold+=n;record('تذاكر',n*e.price,e.name,{qty:n});save();render()}
 function openShift(){let name=$('emp').value.trim();if(!name)return alert('أدخل اسم الموظف');db.shift={name,type:$('sh').value,start:Date.now()};save();render()}
 function closeShift(){if(db.tables.some(t=>t.session))return alert('أنهِ الجلسات النشطة قبل إغلاق الوردية');db.shifts.push({...db.shift,end:Date.now()});db.shift=null;save();render()}
