@@ -891,7 +891,8 @@ function normalizeState(state) {
 db = normalizeState(db);
 const initialViewState=structuredClone(db);
 let snackFilter='';
-let page='الرئيسية';
+const startPage=new URLSearchParams(location.search).get('view')==='matches'?'المباريات':'الرئيسية';
+let page=startPage;
 const isSupervisor = () => member?.role === 'supervisor';
 const restricted = new Set(['الإعدادات','التقارير','الحسابات']);
 const allowedPages = pages => pages.filter(p => !restricted.has(p) || isSupervisor());
@@ -1080,11 +1081,8 @@ function render(){
   }
 
   if(page==='المباريات'){
-    h=`${isSupervisor()?`<section class="card">
-        <div class="card-head"><h2>إضافة مباراة أو بطولة</h2><a href="./customers/" target="_blank" rel="noopener">موقع زبائن XO</a></div>
-        <p><small>المباريات المنشورة بتظهر للزبائن بعد تأكيد المزامنة. عدد المبيعات ما بيظهر خارج الكاشير.</small></p>
-        ${eventForm()}
-      </section>`:''}
+    h=`${matchRolePanel()}
+      ${db.events.length?'':'<section class="card"><h3>ما في مباريات مضافة حالياً</h3><p><small>بس يضيف المشرف أول مباراة، بتظهر هون للكاشير حتى يقدر يبيع تذاكرها.</small></p></section>'}
       <div class="grid">
         ${db.events.map(e=>`<div class="card">
           <div class="card-head">
@@ -1469,6 +1467,17 @@ function matchPosterUrl(raw){
  try{const u=new URL(value);return u.protocol==='https:'&&u.hostname&&!u.username&&!u.password?u.href:''}catch{return '';}
 }
 function matchKickoff(raw){return typeof raw==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(raw)?raw.slice(0,16):'';}
+function matchRolePanel(){
+ return isSupervisor()?`<section class="card">
+   <div class="card-head"><h2>إضافة مباراة أو بطولة</h2><a href="./customers/#matches" target="_blank" rel="noopener">معاينة عند الزبائن</a></div>
+   <p><small>المباريات المنشورة بتظهر للزبائن بعد تأكيد الحفظ. عدد التذاكر المباعة بيضل بالكاشير.</small></p>
+   ${eventForm()}
+ </section>`:`<section class="card">
+   <h2>إضافة المباريات من حساب المشرف</h2>
+   <p>أنت داخل بحساب موظف. هالحساب بيشوف المباريات وبيبيع تذاكرها، بس ما بيضيف أو بيعدّل مباراة.</p>
+   <div class="actions"><button type="button" class="sec" onclick="signOut()">تسجيل الخروج لتبديل الحساب</button><a href="./customers/#matches" target="_blank" rel="noopener">معاينة عند الزبائن</a></div>
+ </section>`;
+}
 function eventForm(e=null){
  return `<form class="xo-match-editor" data-xo-match-form onsubmit="return eventSave(event,${arg(e?.id||'')})">
   <label>اسم المباراة<input name="name" required maxlength="120" placeholder="ريال مدريد × برشلونة" value="${esc(e?.name||'')}"></label>
@@ -1793,7 +1802,7 @@ async function signOut(reason='') {
   member = null;
   ++refreshSequence;
   if (channel) void cloud.removeChannel(channel);
-  channel=null;revision=-1;pending=null;saveNotice='';page='الرئيسية';db=structuredClone(initialViewState);
+  channel=null;revision=-1;pending=null;saveNotice='';page=startPage;db=structuredClone(initialViewState);
   $('retry-save').hidden=true;$('reload-confirmed').hidden=true;$('conflict-backup').hidden=true;
   $('conflict-backup').onclick=null;
   expiredSessions.clear();tableSnackDraft=null;
